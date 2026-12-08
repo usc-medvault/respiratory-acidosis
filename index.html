@@ -14,6 +14,17 @@
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
 
+    <!-- Native SVG & Motion Keyframes (Guaranteed to run across all mobile browsers) -->
+    <style>
+        @keyframes nativeFlowDash {
+            0% { stroke-dashoffset: 24; }
+            100% { stroke-dashoffset: 0; }
+        }
+        .animate-flow-dash {
+            animation: nativeFlowDash 1.4s linear infinite;
+        }
+    </style>
+
     <!-- Tailwind Theme Tokens & Smooth Micro-Animations -->
     <script>
         tailwind.config = {
@@ -509,14 +520,14 @@
                         <!-- Live Bicarbonate Buffer Equation + Henderson-Hasselbalch -->
                         <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-3.5 space-y-2.5">
                             <div class="flex flex-wrap items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-xs sm:text-sm font-bold">
-                                <span id="eqCO2" class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800">CO₂</span>
+                                <span id="eqCO2" class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 transition-colors">CO₂</span>
                                 <span>+ H₂O</span>
                                 <span id="eqArrow1" class="text-sky-600 dark:text-sky-400">⇌</span>
                                 <span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800">H₂CO₃</span>
                                 <span id="eqArrow2" class="text-sky-600 dark:text-sky-400">⇌</span>
-                                <span id="eqH" class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800">H⁺</span>
+                                <span id="eqH" class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 transition-colors">H⁺</span>
                                 <span>+</span>
-                                <span id="eqHCO3" class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800">HCO₃⁻</span>
+                                <span id="eqHCO3" class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 transition-colors">HCO₃⁻</span>
                             </div>
                             <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1">
                                 <span class="text-slate-500 dark:text-slate-400">1st Line: Chemical Buffers (sec) • 3rd Line: Kidneys (days)</span>
@@ -527,7 +538,10 @@
                         <!-- Anatomical Kidney & Dual-Pathway Visual -->
                         <div class="rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 p-3.5 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                                <span class="font-bold text-teal-700 dark:text-teal-400">Anatomical Kidney Compensation</span>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-bold text-teal-700 dark:text-teal-400">Anatomical Kidney Compensation</span>
+                                    <span id="kidneyStatePill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300">Ready</span>
+                                </div>
                                 <div class="flex items-center gap-2 font-mono text-[11px]">
                                     <span id="kidneyDayBadge" class="font-bold text-sky-600 dark:text-sky-400">Day 0.0 / 5</span>
                                     <span id="urinePHBadge" class="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">Urine pH 6.0</span>
@@ -570,21 +584,23 @@
 
                                     <!-- ANATOMICAL KIDNEY (LEFT) -->
                                     <g transform="translate(8, 0)">
-                                        <!-- Soft Compensation Halo -->
-                                        <ellipse id="svgKidneyAura" cx="76" cy="108" rx="56" ry="68" fill="#0EA5E9" fill-opacity="0.14" class="transition-opacity duration-500 opacity-0" />
+                                        <g id="svgKidneyBody" style="transform-origin: 74px 108px;">
+                                            <!-- Soft Compensation Halo -->
+                                            <ellipse id="svgKidneyAura" cx="76" cy="108" rx="56" ry="68" fill="#0EA5E9" fill-opacity="0.16" class="transition-opacity duration-500 opacity-0" />
 
-                                        <!-- Renal Cortex (Bean Shape) -->
-                                        <path d="M 86 44 C 46 42 26 72 26 108 C 26 144 46 174 86 172 C 106 171 118 158 118 140 C 118 128 106 122 106 108 C 106 94 118 88 118 76 C 118 58 106 45 86 44 Z"
-                                            fill="url(#kidneyCortexGrad)" stroke="#7C2D12" stroke-width="2.5" stroke-linejoin="round" />
+                                            <!-- Renal Cortex (Bean Shape) -->
+                                            <path d="M 86 44 C 46 42 26 72 26 108 C 26 144 46 174 86 172 C 106 171 118 158 118 140 C 118 128 106 122 106 108 C 106 94 118 88 118 76 C 118 58 106 45 86 44 Z"
+                                                fill="url(#kidneyCortexGrad)" stroke="#7C2D12" stroke-width="2.5" stroke-linejoin="round" />
 
-                                        <!-- Inner Medulla & Renal Pyramids -->
-                                        <path d="M 76 62 C 58 64 46 80 46 108 C 46 136 58 152 76 154 C 86 155 92 146 92 135 C 92 124 85 118 85 108 C 85 98 92 92 92 81 C 92 70 86 61 76 62 Z"
-                                            fill="#FDE68A" fill-opacity="0.28" stroke="#FCD34D" stroke-opacity="0.55" stroke-width="1.4" />
-                                        <path d="M 54 78 L 76 92 L 58 98 Z M 50 108 L 74 108 L 54 118 Z M 56 136 L 76 122 L 64 142 Z"
-                                            fill="#7C2D12" fill-opacity="0.45" />
+                                            <!-- Inner Medulla & Renal Pyramids -->
+                                            <path d="M 76 62 C 58 64 46 80 46 108 C 46 136 58 152 76 154 C 86 155 92 146 92 135 C 92 124 85 118 85 108 C 85 98 92 92 92 81 C 92 70 86 61 76 62 Z"
+                                                fill="#FDE68A" fill-opacity="0.28" stroke="#FCD34D" stroke-opacity="0.55" stroke-width="1.4" />
+                                            <path d="M 54 78 L 76 92 L 58 98 Z M 50 108 L 74 108 L 54 118 Z M 56 136 L 76 122 L 64 142 Z"
+                                                fill="#7C2D12" fill-opacity="0.45" />
 
-                                        <!-- Renal Pelvis Funnel -->
-                                        <path d="M 86 95 Q 100 108 86 121 L 116 119 L 116 97 Z" fill="#FDE68A" stroke="#92400E" stroke-width="1.5" />
+                                            <!-- Renal Pelvis Funnel -->
+                                            <path d="M 86 95 Q 100 108 86 121 L 116 119 L 116 97 Z" fill="#FDE68A" stroke="#92400E" stroke-width="1.5" />
+                                        </g>
 
                                         <!-- Kidney Title -->
                                         <text x="74" y="193" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="11" class="fill-slate-800 dark:fill-slate-100">KIDNEY</text>
@@ -594,29 +610,29 @@
                                     <!-- ANIMATED MOVING ION BADGES (Driven smoothly along Bezier paths) -->
                                     <g id="svgMovingIons">
                                         <!-- 3 HCO3- badges along Top Pathway -->
-                                        <g class="ion-hco3">
+                                        <g class="ion-hco3" transform="translate(148, 78)">
                                             <rect x="-21" y="-10" width="42" height="20" rx="10" fill="#0284C7" stroke="#FFFFFF" stroke-width="1.6" />
                                             <text x="0" y="3.5" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="9" fill="#FFFFFF">HCO₃⁻</text>
                                         </g>
-                                        <g class="ion-hco3">
+                                        <g class="ion-hco3" transform="translate(188, 57)">
                                             <rect x="-21" y="-10" width="42" height="20" rx="10" fill="#0284C7" stroke="#FFFFFF" stroke-width="1.6" />
                                             <text x="0" y="3.5" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="9" fill="#FFFFFF">HCO₃⁻</text>
                                         </g>
-                                        <g class="ion-hco3">
+                                        <g class="ion-hco3" transform="translate(228, 49)">
                                             <rect x="-21" y="-10" width="42" height="20" rx="10" fill="#0284C7" stroke="#FFFFFF" stroke-width="1.6" />
                                             <text x="0" y="3.5" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="9" fill="#FFFFFF">HCO₃⁻</text>
                                         </g>
 
                                         <!-- 3 H+ badges along Bottom Pathway -->
-                                        <g class="ion-h">
+                                        <g class="ion-h" transform="translate(152, 140)">
                                             <circle cx="0" cy="0" r="11" fill="#E11D48" stroke="#FFFFFF" stroke-width="1.6" />
                                             <text x="0" y="3.5" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="9.5" fill="#FFFFFF">H⁺</text>
                                         </g>
-                                        <g class="ion-h">
+                                        <g class="ion-h" transform="translate(192, 160)">
                                             <circle cx="0" cy="0" r="11" fill="#E11D48" stroke="#FFFFFF" stroke-width="1.6" />
                                             <text x="0" y="3.5" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="9.5" fill="#FFFFFF">H⁺</text>
                                         </g>
-                                        <g class="ion-h">
+                                        <g class="ion-h" transform="translate(232, 167)">
                                             <circle cx="0" cy="0" r="11" fill="#E11D48" stroke="#FFFFFF" stroke-width="1.6" />
                                             <text x="0" y="3.5" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="9.5" fill="#FFFFFF">H⁺</text>
                                         </g>
@@ -956,12 +972,15 @@
                 hhFormula: document.getElementById('hhFormula'),
                 kidneyDayBadge: document.getElementById('kidneyDayBadge'),
                 urinePHBadge: document.getElementById('urinePHBadge'),
+                kidneyStatePill: document.getElementById('kidneyStatePill'),
                 kidneyProgressBar: document.getElementById('kidneyProgressBar'),
                 btnReplayKidney: document.getElementById('btnReplayKidney'),
+                svgKidneyBody: document.getElementById('svgKidneyBody'),
                 svgKidneyAura: document.getElementById('svgKidneyAura'),
                 svgHCO3Val: document.getElementById('svgHCO3Val'),
                 svgHCO3Tag: document.getElementById('svgHCO3Tag'),
                 svgUrineBox: document.getElementById('svgUrineBox'),
+                svgUrineHeader: document.getElementById('svgUrineHeader'),
                 svgUrineVal: document.getElementById('svgUrineVal'),
                 svgUrineTag: document.getElementById('svgUrineTag'),
                 // Step 4
@@ -1028,6 +1047,9 @@
             /* -----------------------------------------------------------------
              * 6. UI SYNCHRONIZATION
              * ----------------------------------------------------------------- */
+            let kidneyTimer = null;
+            let recoveryTimer = null;
+
             function updateAllUI() {
                 try {
                     computePhysiology();
@@ -1096,7 +1118,6 @@
                     const showFatigue = sev > 0 && !isAcidemic;
                     el.cnsAura.style.opacity = showDistress ? '1' : '0';
                     el.muscleLines.style.opacity = showDistress ? '1' : '0';
-                    // Subtle fatigue while compensated or mid-recovery; full distress in acute acidosis; smile once healthy/cured
                     el.lidL.style.opacity = showDistress ? '1' : showFatigue ? '0.45' : '0';
                     el.lidR.style.opacity = showDistress ? '1' : showFatigue ? '0.45' : '0';
                     el.mouthHealthy.style.opacity = sev === 0 ? '1' : '0';
@@ -1127,25 +1148,79 @@
                         el.ecgStatusText.className = 'font-mono font-semibold text-emerald-400';
                     }
 
-                    // Step 1: Cause Cards & Micro-Alveolus
-                    const cMeta = CAUSES[state.cause];
-                    el.mechTitle.textContent = cMeta.mechTitle;
-                    el.mechDesc.textContent = cMeta.mechDesc;
+                    // Step 1: Cause Cards & Alveolar Mechanism Visual
+                    const cMeta = CAUSES[state.cause] || CAUSES.normal;
+                    document.querySelectorAll('.cause-card').forEach(card => {
+                        const active = card.dataset.cause === state.cause && sev > 0;
+                        card.classList.toggle('border-teal-500', active);
+                        card.classList.toggle('ring-2', active);
+                        card.classList.toggle('ring-teal-500/30', active);
+                        card.classList.toggle('bg-teal-50/50', active);
+                        card.classList.toggle('dark:bg-teal-900/20', active);
+                    });
+                    el.mechTitle.textContent = sev > 0 ? cMeta.mechTitle : CAUSES.normal.mechTitle;
+                    el.mechDesc.textContent = sev > 0 ? cMeta.mechDesc : CAUSES.normal.mechDesc;
                     el.mechObstruction.style.opacity = (state.cause === 'obstruction' && sev > 0) ? '1' : '0';
                     el.mechFluid.style.opacity = (state.cause === 'diffusion' && sev > 0) ? '1' : '0';
                     el.mechDepress.style.opacity = (state.cause === 'depression' && sev > 0) ? '1' : '0';
                     el.mechCO2Extra.style.opacity = sev > 0 ? '1' : '0';
 
-                    document.querySelectorAll('.cause-card').forEach(card => {
-                        const sel = card.dataset.cause === state.cause;
-                        card.classList.toggle('border-teal-500', sel);
-                        card.classList.toggle('ring-1', sel);
-                        card.classList.toggle('ring-teal-500/40', sel);
-                        card.classList.toggle('bg-teal-50/50', sel);
-                        card.classList.toggle('dark:bg-teal-900/20', sel);
-                        card.classList.toggle('border-slate-200', !sel);
-                        card.classList.toggle('dark:border-slate-700', !sel);
-                    });
+                    // Step 2: Symptoms Grid (Isolated so it always renders reliably)
+                    try {
+                        renderSymptoms(sev > 0, isAcidemic);
+                    } catch (symErr) {
+                        console.error('Symptoms render error:', symErr);
+                    }
+
+                    // Step 3: Buffer Equation & Anatomical Kidney SVG Readouts (Isolated)
+                    try {
+                        el.eqCO2.className = state.pco2 > 45
+                            ? 'px-2 py-0.5 rounded-lg bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300 transition-colors'
+                            : 'px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 transition-colors';
+                        el.eqH.className = isAcidemic
+                            ? 'px-2 py-0.5 rounded-lg bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300 transition-colors'
+                            : 'px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 transition-colors';
+                        el.eqHCO3.className = state.hco3 > 26
+                            ? 'px-2 py-0.5 rounded-lg bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300 transition-colors'
+                            : 'px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 transition-colors';
+                        el.eqArrow1.textContent = sev > 0 ? '→' : '⇌';
+                        el.eqArrow2.textContent = sev > 0 ? '→' : '⇌';
+
+                        const dissolvedCO2 = (0.03 * state.pco2).toFixed(2);
+                        el.hhFormula.textContent = `pH = 6.1 + log(${state.hco3.toFixed(1)} / ${dissolvedCO2}) = ${state.pH.toFixed(2)}`;
+
+                        el.kidneyDayBadge.textContent = `Day ${state.kidneyDays.toFixed(1)} / 5`;
+                        el.urinePHBadge.textContent = `Urine pH ${state.urinePH.toFixed(1)}`;
+                        el.kidneyProgressBar.style.width = `${Math.min(100, (state.kidneyDays / 5) * 100)}%`;
+
+                        if (el.kidneyStatePill) {
+                            if (kidneyTimer) {
+                                el.kidneyStatePill.textContent = 'Compensating...';
+                                el.kidneyStatePill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300 animate-pulse';
+                            } else if (state.kidneyDays >= 5 && sev > 0) {
+                                el.kidneyStatePill.textContent = 'Compensated ✓';
+                                el.kidneyStatePill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300';
+                            } else {
+                                el.kidneyStatePill.textContent = 'Ready';
+                                el.kidneyStatePill.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300';
+                            }
+                        }
+
+                        el.svgKidneyAura.style.opacity = kidneyActive ? '1' : '0';
+                        el.svgHCO3Val.textContent = `${state.hco3.toFixed(1)} mEq/L`;
+                        el.svgHCO3Tag.textContent = state.hco3 > 26 ? '↑ Conserved HCO₃⁻' : 'Baseline HCO₃⁻';
+
+                        const isAcidicUrine = state.urinePH < 5.5;
+                        el.svgUrineVal.textContent = `pH ${state.urinePH.toFixed(1)}`;
+                        el.svgUrineTag.textContent = isAcidicUrine ? 'Acidic Urine (↑ H⁺)' : 'Normal Urine';
+                        el.svgUrineBox.setAttribute('fill', isAcidicUrine ? '#FFE4E6' : '#FEF3C7');
+                        el.svgUrineBox.setAttribute('stroke', isAcidicUrine ? '#E11D48' : '#F59E0B');
+                        el.svgUrineHeader.setAttribute('fill', isAcidicUrine ? '#9F1239' : '#92400E');
+                        el.svgUrineVal.setAttribute('fill', isAcidicUrine ? '#881337' : '#78350F');
+                        el.svgUrineTag.setAttribute('fill', isAcidicUrine ? '#BE123C' : '#B45309');
+                    } catch (kidErr) {
+                        console.error('Kidney UI update error:', kidErr);
+                    }
 
                     // Step 4: Active Case Label, Recommended Badges & Recovery Banner
                     el.activeCausePill.textContent = state.recovered && sev === 0
@@ -1261,9 +1336,6 @@
             /* -----------------------------------------------------------------
              * 7. 4-STEP NAVIGATION & AUTO-PLAYING KIDNEY ANIMATION
              * ----------------------------------------------------------------- */
-            let kidneyTimer = null;
-            let recoveryTimer = null;
-
             function stopKidneyAnim() {
                 clearInterval(kidneyTimer);
                 kidneyTimer = null;
@@ -1271,12 +1343,15 @@
 
             function startKidneyCompensationAnim() {
                 stopKidneyAnim();
-                if (state.cause === 'normal') {
+                clearInterval(recoveryTimer);
+                recoveryTimer = null;
+                if (state.cause === 'normal' || state.severity === 0) {
                     state.cause = 'diffusion';
                     state.severity = 80;
+                    state.appliedTx = null;
+                    state.recovered = false;
                 }
                 state.kidneyDays = 0;
-                updateAllUI();
 
                 // Slowed to half speed (0.125 day per 260ms ≈ 10.4s total for 5 days) for smoother clinical observation
                 kidneyTimer = setInterval(() => {
@@ -1284,9 +1359,13 @@
                     updateAllUI();
                     if (state.kidneyDays >= 5) {
                         stopKidneyAnim();
+                        updateAllUI();
                         showToast('Renal Compensation Complete', `By Day 5, kidneys raised HCO₃⁻ to ${state.hco3.toFixed(1)} mEq/L and lowered urine pH to ${state.urinePH.toFixed(1)}.`, 'success');
                     }
                 }, 260);
+
+                updateAllUI();
+                updateKidneySVGParticles(0.016);
             }
 
             const NEXT_LABELS = {
@@ -1297,12 +1376,12 @@
             };
 
             function goToStep(stepNum) {
-                // If user advances past Step 1 without picking a cause, smoothly trigger Airway Obstruction
                 if (stepNum > 1 && state.cause === 'normal') {
                     state.cause = 'obstruction';
                     state.severity = 80;
                     state.kidneyDays = 0;
                     state.appliedTx = null;
+                    state.recovered = false;
                 }
 
                 state.step = stepNum;
@@ -1332,7 +1411,6 @@
                 el.stepIndicatorText.textContent = `Step ${stepNum} of 4`;
                 el.btnNextStep.textContent = NEXT_LABELS[stepNum];
 
-                // Step-specific focus
                 if (stepNum === 2) updateOrganInspector('heart');
                 if (stepNum === 3) {
                     updateOrganInspector('kidneys');
@@ -1346,12 +1424,10 @@
             /* -----------------------------------------------------------------
              * 8. USER INTERACTION EVENT LISTENERS
              * ----------------------------------------------------------------- */
-            // Top 4-Step Tabs
             document.querySelectorAll('.step-btn').forEach(btn => {
                 btn.addEventListener('click', () => goToStep(Number(btn.dataset.step)));
             });
 
-            // Bottom Back / Next Buttons
             el.btnPrevStep.addEventListener('click', () => {
                 if (state.step > 1) goToStep(state.step - 1);
             });
@@ -1403,7 +1479,6 @@
                     recoveryTimer = null;
                     showToast('Treatment Successful!', 'Ventilation is restored—trapped CO₂ is clearing and blood pH is returning to 7.40.', 'success');
 
-                    // On mobile/tablet stacked layouts, scroll smoothly up so the user watches the patient recover live
                     if (window.innerWidth < 1024) {
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                     }
@@ -1422,41 +1497,6 @@
                         updateAllUI();
                     }, 125);
                     updateAllUI();
-                });
-            });
-
-            // Step 3: Replay 5-Day Kidney Compensation
-            el.btnReplayKidney.addEventListener('click', startKidneyCompensationAnim);
-
-            // Step 4: Targeted Treatment Selection
-            document.querySelectorAll('.tx-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const tx = btn.dataset.tx;
-                    if (state.cause === 'normal' || state.severity === 0) {
-                        showToast('Patient Already Stable', 'Ventilation and blood pH (7.40) are already normal.', 'info');
-                        return;
-                    }
-                    const meta = CAUSES[state.cause];
-                    if (!meta.bestTx.includes(tx)) {
-                        showToast('Match the Underlying Cause', `Current cause is "${meta.label}". Select its matching treatment or BiPAP / Mechanical Ventilation.`, 'warn');
-                        return;
-                    }
-
-                    state.appliedTx = tx;
-                    stopKidneyAnim();
-                    clearInterval(recoveryTimer);
-                    showToast('Treatment Successful!', 'Ventilation is restored—trapped CO₂ is clearing and blood pH is returning to 7.40.', 'success');
-
-                    recoveryTimer = setInterval(() => {
-                        state.severity = Math.max(0, state.severity - 10);
-                        state.kidneyDays = Math.max(0, Number((state.kidneyDays - 0.6).toFixed(1)));
-                        if (state.severity === 0) {
-                            state.cause = 'normal';
-                            state.kidneyDays = 0;
-                            clearInterval(recoveryTimer);
-                        }
-                        updateAllUI();
-                    }, 115);
                 });
             });
 
@@ -1605,7 +1645,6 @@
             function updateKidneySVGParticles(dt) {
                 const speed = 0.24 + (state.kidneyDays / 5) * 0.42;
 
-                // Top pathway: Kidney (122, 96) -> Control (186, 48) -> Blood (254, 48)
                 hco3Badges.forEach((node, i) => {
                     hco3Progress[i] = (hco3Progress[i] + dt * speed) % 1;
                     const t = hco3Progress[i];
@@ -1615,7 +1654,6 @@
                     node.setAttribute('opacity', alpha.toFixed(2));
                 });
 
-                // Bottom pathway: Kidney (122, 120) -> Control (186, 168) -> Urine (254, 168)
                 hBadges.forEach((node, i) => {
                     hProgress[i] = (hProgress[i] + dt * speed) % 1;
                     const t = hProgress[i];
@@ -1653,6 +1691,12 @@
 
                 if (state.step === 3) {
                     updateKidneySVGParticles(dt);
+                    if (el.svgKidneyBody) {
+                        const pulse = state.kidneyDays > 0 && sev > 0
+                            ? 1 + Math.sin(now * 0.0045) * 0.032
+                            : 1;
+                        el.svgKidneyBody.style.transform = `scale(${pulse.toFixed(4)})`;
+                    }
                 }
 
                 requestAnimationFrame(animate);
@@ -1663,14 +1707,18 @@
                 resizeCanvas(el.ecgCanvas);
             }
 
-            window.addEventListener('resize', handleResize);
-            window.addEventListener('load', () => {
+            // Initialize immediately when DOM is parsed (never stalled by slow fonts/CDNs)
+            function initApp() {
                 goToStep(1);
+                updateKidneySVGParticles(0.016);
                 handleResize();
                 requestAnimationFrame(animate);
-            });
+            }
+
+            window.addEventListener('resize', handleResize);
+            window.addEventListener('load', handleResize);
+            initApp();
         })();
     </script>
 </body>
 </html>
-
