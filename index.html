@@ -1,0 +1,1676 @@
+```html
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Respiratory Acidosis — Interactive Simulator</title>
+
+    <!-- Google Fonts: Inter for crisp UI & JetBrains Mono for clinical numbers -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Tailwind Theme Tokens & Smooth Micro-Animations -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        clinical: {
+                            bg: '#F4F8FB',
+                            card: '#FFFFFF',
+                            darkBg: '#0B1120',
+                            darkCard: '#131C31',
+                        }
+                    },
+                    keyframes: {
+                        floatSlow: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-3px)' },
+                        },
+                        flowDash: {
+                            '0%': { strokeDashoffset: '24' },
+                            '100%': { strokeDashoffset: '0' },
+                        }
+                    },
+                    animation: {
+                        'float-slow': 'floatSlow 3.2s ease-in-out infinite',
+                        'flow-dash': 'flowDash 1.4s linear infinite',
+                    }
+                }
+            }
+        };
+    </script>
+</head>
+
+<body class="bg-clinical-bg dark:bg-clinical-darkBg text-slate-800 dark:text-slate-100 font-sans antialiased transition-colors duration-300 min-h-screen flex flex-col">
+
+    <!-- =====================================================================
+         SLEEK MINIMAL HEADER
+         ===================================================================== -->
+    <header class="sticky top-0 z-30 bg-white/85 dark:bg-clinical-darkCard/85 backdrop-blur-lg border-b border-slate-200/80 dark:border-slate-700/70">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand Title -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-500 to-sky-600 flex items-center justify-center text-white shadow-sm shrink-0">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v8m0-3c-2.5 0-5 2-6 5.5S5.5 20 8.5 20c1.8 0 2.8-1 3.5-2.5m0-9.5c2.5 0 5 2 6 5.5s.5 6.5-2.5 6.5c-1.8 0-2.8-1-3.5-2.5" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+                        Respiratory Acidosis
+                    </h1>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                        Interactive 4-Step Clinical Model
+                    </p>
+                </div>
+            </div>
+
+            <!-- Compact Controls: Status, ABG Chart Pop-up, Reset, Theme -->
+            <div class="flex items-center gap-2">
+                <!-- Live Status Badge -->
+                <div id="statusBadge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/50 transition-all">
+                    <span id="statusDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span id="statusText">Normal</span>
+                </div>
+
+                <!-- ABG Reference Chart Pop-up Button -->
+                <button id="btnOpenChart" type="button"
+                    class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-50 hover:bg-sky-100 dark:bg-sky-900/30 dark:hover:bg-sky-900/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60 transition cursor-pointer">
+                    ABG Chart
+                </button>
+
+                <!-- Reset Button -->
+                <button id="btnReset" type="button" title="Reset to Healthy Baseline"
+                    class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                </button>
+
+                <!-- Light / Dark Mode Toggle -->
+                <button id="btnTheme" type="button" title="Switch Light / Dark Theme"
+                    class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-amber-300 border border-slate-200 dark:border-slate-700 transition cursor-pointer">
+                    <svg class="w-4 h-4 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                    </svg>
+                    <svg class="w-4 h-4 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         SUBTLE TOP-RIGHT TOAST NOTIFICATION (Never obstructs bottom controls)
+         ===================================================================== -->
+    <div id="toastBanner" class="fixed top-16 sm:top-20 right-4 sm:right-5 z-50 max-w-sm w-[calc(100%-2rem)] pointer-events-none invisible opacity-0 -translate-y-2 transition-all duration-300">
+        <div class="rounded-2xl p-3.5 shadow-xl border bg-white/95 dark:bg-slate-800/95 backdrop-blur-md border-slate-200 dark:border-slate-700 flex items-start gap-3">
+            <div id="toastDot" class="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0 bg-teal-500"></div>
+            <div class="flex-1 min-w-0">
+                <h4 id="toastTitle" class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">Update</h4>
+                <p id="toastMsg" class="text-xs text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed"></p>
+            </div>
+            <button id="toastClose" type="button" aria-label="Dismiss notification" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         MAIN WORKSPACE
+         ===================================================================== -->
+    <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-4 space-y-4 flex-1">
+
+        <!-- SLIM UNIFIED ABG VITALS BAR -->
+        <section aria-label="Live Arterial Blood Gas Telemetry"
+            class="rounded-2xl bg-white dark:bg-clinical-darkCard border border-slate-200/80 dark:border-slate-700/70 shadow-sm px-4 py-3">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4 items-center divide-y sm:divide-y-0 sm:divide-x divide-slate-100 dark:divide-slate-800">
+                <!-- 1. Arterial pH + Slim Scale -->
+                <div class="col-span-2 sm:col-span-1 pr-0 sm:pr-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Blood pH</span>
+                        <span id="phBadge" class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">Normal</span>
+                    </div>
+                    <div class="flex items-baseline gap-1.5 mt-0.5">
+                        <span id="valPH" class="text-xl font-mono font-bold text-slate-900 dark:text-white">7.40</span>
+                        <span class="text-[10px] font-mono text-slate-400">7.35–7.45</span>
+                    </div>
+                    <div class="mt-1.5 relative h-1.5 rounded-full bg-gradient-to-r from-rose-500 via-amber-400 via-35% via-emerald-400 via-50% to-sky-500">
+                        <div id="phPointer" class="absolute -top-0.5 w-2.5 h-2.5 rounded-full bg-slate-900 dark:bg-white border-2 border-white dark:border-slate-900 shadow transition-all duration-300" style="left: 50%; transform: translateX(-50%);"></div>
+                    </div>
+                </div>
+
+                <!-- 2. PaCO2 -->
+                <div class="pt-2 sm:pt-0 sm:pl-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">PaCO₂</span>
+                        <span id="pco2Badge" class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">Normal</span>
+                    </div>
+                    <div class="flex items-baseline gap-1 mt-0.5">
+                        <span id="valPCO2" class="text-xl font-mono font-bold text-slate-900 dark:text-white">40</span>
+                        <span class="text-[11px] text-slate-400">mmHg</span>
+                    </div>
+                    <span class="text-[10px] text-slate-400 font-mono">Ref: 35–45</span>
+                </div>
+
+                <!-- 3. HCO3- -->
+                <div class="pt-2 sm:pt-0 sm:pl-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">HCO₃⁻</span>
+                        <span id="hco3Badge" class="text-[10px] font-bold text-slate-500 dark:text-slate-400">Day 0</span>
+                    </div>
+                    <div class="flex items-baseline gap-1 mt-0.5">
+                        <span id="valHCO3" class="text-xl font-mono font-bold text-slate-900 dark:text-white">24.0</span>
+                        <span class="text-[11px] text-slate-400">mEq/L</span>
+                    </div>
+                    <span class="text-[10px] text-slate-400 font-mono">Ref: 22–26</span>
+                </div>
+
+                <!-- 4. Potassium K+ -->
+                <div class="pt-2 sm:pt-0 sm:pl-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Serum K⁺</span>
+                        <span id="kBadge" class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">Normal</span>
+                    </div>
+                    <div class="flex items-baseline gap-1 mt-0.5">
+                        <span id="valK" class="text-xl font-mono font-bold text-slate-900 dark:text-white">4.1</span>
+                        <span class="text-[11px] text-slate-400">mEq/L</span>
+                    </div>
+                    <span class="text-[10px] text-slate-400 font-mono">Ref: 3.5–5.0</span>
+                </div>
+
+                <!-- 5. BP & SpO2 -->
+                <div class="pt-2 sm:pt-0 sm:pl-4">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">BP / SpO₂</span>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <span id="valBP" class="text-base font-mono font-bold text-slate-800 dark:text-slate-100">120/80</span>
+                        <span id="valSpO2" class="text-sm font-mono font-bold text-teal-600 dark:text-teal-400">98%</span>
+                    </div>
+                    <span id="respPatternPill" class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Normal • 14/min</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             2-COLUMN CLEAN STORY WORKSPACE
+             ================================================================= -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+            <!-- LEFT COLUMN (5 COLS): CLEAN PATIENT STAGE + LIVE ECG -->
+            <section class="lg:col-span-5 space-y-4">
+
+                <!-- Patient Visualizer Card -->
+                <div class="rounded-3xl bg-white dark:bg-clinical-darkCard border border-slate-200/80 dark:border-slate-700/70 shadow-sm overflow-hidden">
+                    <div class="relative bg-gradient-to-b from-slate-50 via-sky-50/25 to-slate-100/40 dark:from-slate-900/70 dark:via-slate-900 dark:to-slate-950 px-5 pt-5 pb-4 flex flex-col items-center justify-center select-none">
+
+                        <!-- Dynamic Speech Bubble (Matching Reference Illustration) -->
+                        <div class="relative mb-2 px-4 py-1.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 shadow-sm text-center animate-float-slow z-20">
+                            <p id="speechText" class="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                "Breathing comfortably &amp; clear."
+                            </p>
+                            <div class="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-white dark:bg-slate-800 border-r border-b border-slate-200 dark:border-slate-600 rotate-45"></div>
+                        </div>
+
+                        <!-- Spacious, Uncluttered Patient SVG + CO2 Particles -->
+                        <div class="relative w-full max-w-[290px] aspect-[290/310] flex items-center justify-center">
+                            <canvas id="lungParticleCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-20"></canvas>
+
+                            <svg viewBox="0 0 310 330" class="w-full h-full relative z-10 overflow-visible" aria-label="Animated Patient Diagram">
+                                <defs>
+                                    <linearGradient id="lungGradHealthy" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" stop-color="#FDA4AF" />
+                                        <stop offset="100%" stop-color="#FB7185" />
+                                    </linearGradient>
+                                    <linearGradient id="lungGradAcid" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" stop-color="#A855F7" />
+                                        <stop offset="100%" stop-color="#9F1239" />
+                                    </linearGradient>
+                                    <filter id="softShadow" x="-10%" y="-10%" width="120%" height="120%">
+                                        <feDropShadow dx="0" dy="4" stdDeviation="4" flood-opacity="0.1" />
+                                    </filter>
+                                </defs>
+
+                                <!-- Headache / Dizziness Halo -->
+                                <g id="cnsAura" class="opacity-0 transition-opacity duration-500">
+                                    <ellipse cx="155" cy="24" rx="44" ry="11" fill="none" stroke="#F59E0B" stroke-width="2" stroke-dasharray="6 5" class="animate-flow-dash" />
+                                    <circle cx="114" cy="24" r="3" fill="#F59E0B" />
+                                    <circle cx="196" cy="24" r="3" fill="#E11D48" />
+                                </g>
+
+                                <!-- Torso & Shoulders (Smooth Pale-to-Cyanotic Shift) -->
+                                <path id="bodySkin" d="M68,322 L72,188 C74,154 96,138 130,132 L134,114 L176,114 L180,132 C214,138 236,154 238,188 L242,322 Z"
+                                    fill="#FCD5B5" stroke="#475569" stroke-width="2.4" stroke-linejoin="round" filter="url(#softShadow)"
+                                    class="transition-colors duration-700" />
+
+                                <!-- Muscle Weakness Shiver Lines -->
+                                <g id="muscleLines" class="opacity-0 transition-opacity duration-500" stroke="#64748B" stroke-width="2" stroke-linecap="round" fill="none">
+                                    <path d="M56,195 Q50,210 56,225" />
+                                    <path d="M254,195 Q260,210 254,225" />
+                                </g>
+
+                                <!-- Head -->
+                                <g>
+                                    <ellipse id="earL" cx="117" cy="74" rx="6" ry="10" fill="#FCD5B5" stroke="#475569" stroke-width="2" class="transition-colors duration-700" />
+                                    <ellipse id="earR" cx="193" cy="74" rx="6" ry="10" fill="#FCD5B5" stroke="#475569" stroke-width="2" class="transition-colors duration-700" />
+                                    <rect id="faceSkin" x="120" y="34" width="70" height="86" rx="34" fill="#FCD5B5" stroke="#475569" stroke-width="2.4" class="transition-colors duration-700" />
+                                    <path d="M118,62 C116,35 134,24 155,24 C178,24 194,36 192,62 C185,48 172,44 156,45 C140,46 126,50 118,62 Z" fill="#94A3B8" stroke="#475569" stroke-width="2" />
+                                    <path d="M133,61 Q141,57 148,60" fill="none" stroke="#334155" stroke-width="2.3" stroke-linecap="round" />
+                                    <path d="M162,60 Q169,57 177,61" fill="none" stroke="#334155" stroke-width="2.3" stroke-linecap="round" />
+                                    <circle cx="141" cy="70" r="4" fill="#1E293B" />
+                                    <circle cx="169" cy="70" r="4" fill="#1E293B" />
+                                    <!-- Droopy Eyelids (Full in Acidosis, Subtle in Compensated) -->
+                                    <path id="lidL" d="M135,66 L147,66" stroke="#475569" stroke-width="2.6" class="opacity-0 transition-opacity duration-500" />
+                                    <path id="lidR" d="M163,66 L175,66" stroke="#475569" stroke-width="2.6" class="opacity-0 transition-opacity duration-500" />
+                                    <path d="M155,70 Q161,81 154,86 Q149,86 151,81" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" />
+                                    <!-- Mouth States: Healthy Smile | Compensated Subtle Fatigue | Acute Distress -->
+                                    <path id="mouthHealthy" d="M145,98 Q155,105 165,98" fill="none" stroke="#334155" stroke-width="2.3" stroke-linecap="round" class="transition-opacity duration-500" />
+                                    <path id="mouthCompensated" d="M146,100 Q155,98 164,100" fill="none" stroke="#475569" stroke-width="2.2" stroke-linecap="round" class="opacity-0 transition-opacity duration-500" />
+                                    <ellipse id="mouthDistress" cx="155" cy="99" rx="6.5" ry="5" fill="#6366F1" stroke="#312E81" stroke-width="2" class="opacity-0 transition-opacity duration-500" />
+                                </g>
+
+                                <!-- Trachea & Live Airflow -->
+                                <path d="M150,122 L150,160 L132,174 M160,122 L160,160 L178,174" fill="none" stroke="#E2E8F0" stroke-width="8" stroke-linecap="round" />
+                                <path d="M150,122 L150,160 L132,174 M160,122 L160,160 L178,174" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" />
+                                <path id="airflowStream" d="M155,122 L155,158" fill="none" stroke="#10B981" stroke-width="3" stroke-dasharray="4 4" stroke-linecap="round" class="animate-flow-dash" />
+
+                                <!-- Airway Obstruction Marker -->
+                                <g id="obstructionMarker" class="opacity-0 transition-opacity duration-300">
+                                    <rect x="144" y="137" width="22" height="11" rx="4" fill="#E11D48" stroke="#FFFFFF" stroke-width="1.5" />
+                                </g>
+
+                                <!-- Animated Lungs -->
+                                <g id="lungsGroup" style="transform-origin: 155px 205px;">
+                                    <path id="lungLeft" d="M144,162 C118,162 92,188 90,224 C89,246 102,256 122,254 C136,252 145,244 146,230 Z"
+                                        fill="url(#lungGradHealthy)" stroke="#881337" stroke-width="2" class="transition-all duration-500" />
+                                    <path id="lungRight" d="M166,162 C192,162 218,188 220,224 C221,246 208,256 188,254 C174,252 165,244 164,230 Z"
+                                        fill="url(#lungGradHealthy)" stroke="#881337" stroke-width="2" class="transition-all duration-500" />
+
+                                    <text x="118" y="207" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="11" fill="#FFFFFF" id="lungPHText">pH 7.40</text>
+                                    <text x="118" y="222" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="9.5" fill="#FFE4E6" id="lungPHSub">Normal</text>
+                                    <text x="192" y="207" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="11" fill="#FFFFFF" id="lungCO2Text">PCO₂ 40</text>
+                                    <text x="192" y="222" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="9.5" fill="#FFE4E6" id="lungCO2Sub">Clear</text>
+                                </g>
+
+                                <!-- Animated Diaphragm -->
+                                <path id="diaphragmDome" d="M92,262 Q155,246 218,262" fill="none" stroke="#9F1239" stroke-opacity="0.6" stroke-width="3" stroke-linecap="round" />
+
+                                <!-- Beating Heart -->
+                                <path id="heartOrgan" d="M155,212 C155,204 145,202 144,210 C143,217 155,227 155,227 C155,227 167,217 166,210 C165,202 155,204 155,212 Z"
+                                    fill="#EF4444" stroke="#7F1D1D" stroke-width="1.5" style="transform-origin: 155px 215px;" />
+
+                                <!-- Kidneys -->
+                                <g>
+                                    <path d="M126,278 C115,278 112,290 115,301 C118,310 128,312 133,304 C136,299 133,294 135,290 C137,285 134,278 126,278 Z"
+                                        fill="#B45309" stroke="#78350F" stroke-width="1.8" />
+                                    <path d="M184,278 C195,278 198,290 195,301 C192,310 182,312 177,304 C174,299 177,294 175,290 C173,285 176,278 184,278 Z"
+                                        fill="#B45309" stroke="#78350F" stroke-width="1.8" />
+                                    <circle id="kidneyGlowL" cx="124" cy="294" r="18" fill="none" stroke="#0EA5E9" stroke-width="2.5" stroke-dasharray="4 3" class="opacity-0 transition-opacity duration-500 animate-flow-dash" />
+                                    <circle id="kidneyGlowR" cx="186" cy="294" r="18" fill="none" stroke="#0EA5E9" stroke-width="2.5" stroke-dasharray="4 3" class="opacity-0 transition-opacity duration-500 animate-flow-dash" />
+                                </g>
+
+                                <!-- Clean Interactive Hotspots (Invisible Touch Targets, No Translucent Halos) -->
+                                <g class="hotspot cursor-pointer" data-organ="cns" role="button" tabindex="0" aria-label="Brain and CNS">
+                                    <circle cx="155" cy="44" r="15" fill="transparent" />
+                                    <circle cx="155" cy="44" r="5" fill="#0284C7" stroke="#FFFFFF" stroke-width="2" />
+                                </g>
+                                <g class="hotspot cursor-pointer" data-organ="lungs" role="button" tabindex="0" aria-label="Lungs">
+                                    <circle cx="111" cy="184" r="15" fill="transparent" />
+                                    <circle cx="111" cy="184" r="5" fill="#E11D48" stroke="#FFFFFF" stroke-width="2" />
+                                </g>
+                                <g class="hotspot cursor-pointer" data-organ="heart" role="button" tabindex="0" aria-label="Heart">
+                                    <circle cx="155" cy="215" r="15" fill="transparent" />
+                                    <circle cx="155" cy="215" r="5" fill="#EA580C" stroke="#FFFFFF" stroke-width="2" />
+                                </g>
+                                <g class="hotspot cursor-pointer" data-organ="kidneys" role="button" tabindex="0" aria-label="Kidneys">
+                                    <circle cx="185" cy="293" r="15" fill="transparent" />
+                                    <circle cx="185" cy="293" r="5" fill="#0D9488" stroke="#FFFFFF" stroke-width="2" />
+                                </g>
+                            </svg>
+                        </div>
+
+                        <!-- Compact Organ Inspector (Tap any dot above) -->
+                        <div class="mt-2 w-full rounded-2xl bg-white/90 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 px-3.5 py-2.5 text-left">
+                            <div class="flex items-center justify-between gap-2">
+                                <span id="inspectorTitle" class="text-xs font-bold text-teal-700 dark:text-teal-400">Lungs — Primary Site</span>
+                                <span id="inspectorTag" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Normal</span>
+                            </div>
+                            <p id="inspectorDesc" class="text-[11px] text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                                Healthy ventilation clears CO₂ efficiently, keeping PaCO₂ at 35–45 mmHg.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sleek Live Lead II ECG Strip -->
+                <div class="rounded-2xl bg-slate-900 text-white border border-slate-800 shadow-sm p-3.5">
+                    <div class="flex items-center justify-between text-[11px] mb-2">
+                        <div class="flex items-center gap-2">
+                            <span id="ecgDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span class="font-mono font-bold tracking-wider text-slate-200">LEAD II ECG</span>
+                        </div>
+                        <span id="ecgStatusText" class="font-mono font-semibold text-emerald-400">Normal Sinus • 74 BPM</span>
+                    </div>
+                    <div class="relative w-full h-20 rounded-xl bg-slate-950 border border-slate-800 overflow-hidden">
+                        <canvas id="ecgCanvas" class="w-full h-full block"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- =============================================================
+                 RIGHT COLUMN (7 COLS): LINEAR 4-STEP CLINICAL STORY
+                 ============================================================= -->
+            <section class="lg:col-span-7 rounded-3xl bg-white dark:bg-clinical-darkCard border border-slate-200/80 dark:border-slate-700/70 shadow-sm overflow-hidden flex flex-col">
+
+                <!-- 4-Step Linear Progress Stepper -->
+                <nav aria-label="Clinical Story Steps" class="grid grid-cols-4 gap-1.5 p-2.5 bg-slate-50/90 dark:bg-slate-900/50 border-b border-slate-200/70 dark:border-slate-800">
+                    <button type="button" data-step="1" class="step-btn flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-xs font-semibold transition cursor-pointer">
+                        <span class="step-num w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold">1</span>
+                        <span>Cause</span>
+                    </button>
+                    <button type="button" data-step="2" class="step-btn flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-xs font-semibold transition cursor-pointer">
+                        <span class="step-num w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold">2</span>
+                        <span>Symptoms</span>
+                    </button>
+                    <button type="button" data-step="3" class="step-btn flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-xs font-semibold transition cursor-pointer">
+                        <span class="step-num w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold">3</span>
+                        <span>Kidney</span>
+                    </button>
+                    <button type="button" data-step="4" class="step-btn flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-xs font-semibold transition cursor-pointer">
+                        <span class="step-num w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold">4</span>
+                        <span>Treatment</span>
+                    </button>
+                </nav>
+
+                <!-- STEP PANELS CONTAINER -->
+                <div class="p-5 sm:p-6 flex-1">
+
+                    <!-- =====================================================
+                         STEP 1: SELECT UNDERLYING CAUSE (3 Clean Cards)
+                         ===================================================== -->
+                    <div id="step-1" class="step-panel space-y-4">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900 dark:text-white">Step 1: Choose an Underlying Cause</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Tap any primary etiology to trigger alveolar hypoventilation and CO₂ retention.</p>
+                        </div>
+
+                        <!-- 3 Core Cause Cards -->
+                        <div class="grid grid-cols-1 gap-3">
+                            <button type="button" data-cause="depression" class="cause-card text-left p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40 hover:border-teal-500 transition cursor-pointer">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">CNS Drive Suppression</span>
+                                    <span class="text-[11px] font-mono text-slate-400">Slow, Shallow</span>
+                                </div>
+                                <h3 class="text-sm font-bold text-slate-900 dark:text-white mt-0.5">Respiratory Depression</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Anesthesia, Opioid / Sedative Overdose, or ↑ Intracranial Pressure (↑ ICP).</p>
+                            </button>
+
+                            <button type="button" data-cause="obstruction" class="cause-card text-left p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40 hover:border-teal-500 transition cursor-pointer">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Blocked Airflow</span>
+                                    <span class="text-[11px] font-mono text-slate-400">Rapid, Shallow</span>
+                                </div>
+                                <h3 class="text-sm font-bold text-slate-900 dark:text-white mt-0.5">Airway Obstruction</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Severe bronchospasm, mucus plugging, or foreign body trapping expiratory CO₂.</p>
+                            </button>
+
+                            <button type="button" data-cause="diffusion" class="cause-card text-left p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40 hover:border-teal-500 transition cursor-pointer">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-violet-600 dark:text-violet-400">Impaired Gas Exchange</span>
+                                    <span class="text-[11px] font-mono text-slate-400">Rapid, Shallow</span>
+                                </div>
+                                <h3 class="text-sm font-bold text-slate-900 dark:text-white mt-0.5">↓ Alveolar-Capillary Diffusion</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">COPD, Pneumonia, ARDS, or Pulmonary Embolism (PE) limiting CO₂ clearance.</p>
+                            </button>
+                        </div>
+
+                        <!-- Clean Micro-Alveolus Mechanism Visual -->
+                        <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 p-3.5 flex flex-col sm:flex-row items-center gap-4">
+                            <svg viewBox="0 0 180 105" class="w-40 h-24 shrink-0" aria-label="Alveolar Mechanism Visual">
+                                <!-- Bronchiole & Alveolus Sac -->
+                                <path d="M78,8 L78,34 C54,38 40,56 44,76 C48,94 70,100 90,100 C110,100 132,94 136,76 C140,56 126,38 102,34 L102,8"
+                                    fill="#FFE4E6" stroke="#BE123C" stroke-width="2.2" />
+                                <!-- Fluid / Membrane Thickening Overlay (Diffusion) -->
+                                <path id="mechFluid" d="M48,76 C52,92 70,97 90,97 C110,97 128,92 132,76 C116,80 64,80 48,76 Z"
+                                    fill="#8B5CF6" fill-opacity="0.45" class="opacity-0 transition-opacity duration-500" />
+                                <!-- Airway Plug Overlay (Obstruction) -->
+                                <rect id="mechObstruction" x="78" y="16" width="24" height="12" rx="4"
+                                    fill="#E11D48" stroke="#FFFFFF" stroke-width="1.5" class="opacity-0 transition-opacity duration-300" />
+                                <!-- CNS Depression Marker -->
+                                <g id="mechDepress" class="opacity-0 transition-opacity duration-300">
+                                    <text x="150" y="25" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="9.5" fill="#E11D48">↓ Drive</text>
+                                    <path d="M130,22 L110,22" stroke="#E11D48" stroke-width="2" stroke-dasharray="3 2" />
+                                </g>
+                                <!-- Trapped CO2 Bubbles -->
+                                <g id="mechCO2Extra" class="opacity-0 transition-opacity duration-500">
+                                    <circle cx="72" cy="64" r="9" fill="#9F1239" />
+                                    <text x="72" y="67" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="7" fill="#FFFFFF">CO₂</text>
+                                    <circle cx="96" cy="72" r="9" fill="#9F1239" />
+                                    <text x="96" y="75" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="7" fill="#FFFFFF">CO₂</text>
+                                    <circle cx="112" cy="57" r="8" fill="#E11D48" />
+                                    <text x="112" y="60" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="6.5" fill="#FFFFFF">CO₂</text>
+                                </g>
+                            </svg>
+                            <div class="text-center sm:text-left">
+                                <h3 id="mechTitle" class="text-xs font-bold text-slate-900 dark:text-white">Healthy Alveolar Exchange</h3>
+                                <p id="mechDesc" class="text-[11px] text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
+                                    Select one of the 3 causes above to block CO₂ clearance and watch blood pH, symptoms, and ECG respond live.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- =====================================================
+                         STEP 2: SIGNS & SYMPTOMS (All Reference Findings)
+                         ===================================================== -->
+                    <div id="step-2" class="step-panel hidden space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h2 class="text-base font-bold text-slate-900 dark:text-white">Step 2: Clinical Signs &amp; Symptoms</h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">How trapped CO₂ and falling blood pH affect every system.</p>
+                            </div>
+                            <span id="symptomsStatusBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                Baseline
+                            </span>
+                        </div>
+
+                        <!-- Scannable 8-Card Grid -->
+                        <div id="symptomsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+                    </div>
+
+                    <!-- =====================================================
+                         STEP 3: KIDNEY COMPENSATION & BUFFERS
+                         ===================================================== -->
+                    <div id="step-3" class="step-panel hidden space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h2 class="text-base font-bold text-slate-900 dark:text-white">Step 3: Chemical Buffers &amp; Kidney Compensation</h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Buffers respond in seconds; kidneys conserve HCO₃⁻ and excrete H⁺ over 3–5 days.</p>
+                            </div>
+                            <button id="btnReplayKidney" type="button"
+                                class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-sm transition cursor-pointer">
+                                ↻ Replay 5 Days
+                            </button>
+                        </div>
+
+                        <!-- Live Bicarbonate Buffer Equation + Henderson-Hasselbalch -->
+                        <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-3.5 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-mono text-xs sm:text-sm font-bold">
+                                <span id="eqCO2" class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800">CO₂</span>
+                                <span>+ H₂O</span>
+                                <span id="eqArrow1" class="text-sky-600 dark:text-sky-400">⇌</span>
+                                <span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800">H₂CO₃</span>
+                                <span id="eqArrow2" class="text-sky-600 dark:text-sky-400">⇌</span>
+                                <span id="eqH" class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800">H⁺</span>
+                                <span>+</span>
+                                <span id="eqHCO3" class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800">HCO₃⁻</span>
+                            </div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1">
+                                <span class="text-slate-500 dark:text-slate-400">1st Line: Chemical Buffers (sec) • 3rd Line: Kidneys (days)</span>
+                                <span id="hhFormula" class="font-mono font-bold text-sky-700 dark:text-sky-300">pH = 6.1 + log(24.0 / 1.20) = 7.40</span>
+                            </div>
+                        </div>
+
+                        <!-- Anatomical Kidney & Dual-Pathway Visual -->
+                        <div class="rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 p-3.5 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <span class="font-bold text-teal-700 dark:text-teal-400">Anatomical Kidney Compensation</span>
+                                <div class="flex items-center gap-2 font-mono text-[11px]">
+                                    <span id="kidneyDayBadge" class="font-bold text-sky-600 dark:text-sky-400">Day 0.0 / 5</span>
+                                    <span id="urinePHBadge" class="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300">Urine pH 6.0</span>
+                                </div>
+                            </div>
+
+                            <!-- Crisp, Responsive Anatomical Kidney SVG with 2 Bold Animated Pathways -->
+                            <div class="relative w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-2 overflow-hidden">
+                                <svg id="kidneyVisualSvg" viewBox="0 0 420 218" class="w-full h-auto block select-none" aria-label="Anatomical Kidney Conserving HCO3 and Excreting H+">
+                                    <defs>
+                                        <linearGradient id="kidneyCortexGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                            <stop offset="0%" stop-color="#D97706" />
+                                            <stop offset="100%" stop-color="#9A3412" />
+                                        </linearGradient>
+                                        <linearGradient id="bloodPathGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                            <stop offset="0%" stop-color="#0EA5E9" />
+                                            <stop offset="100%" stop-color="#0284C7" />
+                                        </linearGradient>
+                                        <linearGradient id="urinePathGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                            <stop offset="0%" stop-color="#F43F5E" />
+                                            <stop offset="100%" stop-color="#D97706" />
+                                        </linearGradient>
+                                        <marker id="arrowBlue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                                            <path d="M 0 1 L 9 5 L 0 9 z" fill="#0284C7" />
+                                        </marker>
+                                        <marker id="arrowRose" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                                            <path d="M 0 1 L 9 5 L 0 9 z" fill="#E11D48" />
+                                        </marker>
+                                    </defs>
+
+                                    <!-- PATHWAY 1 (TOP): KEEP HCO3- TO BLOOD -->
+                                    <path d="M 122 96 Q 186 48 256 48" fill="none" stroke="#BAE6FD" class="dark:stroke-sky-900/70" stroke-width="14" stroke-linecap="round" />
+                                    <path d="M 122 96 Q 186 48 256 48" fill="none" stroke="url(#bloodPathGrad)" stroke-width="3.2" stroke-dasharray="6 6" stroke-linecap="round" marker-end="url(#arrowBlue)" class="animate-flow-dash" />
+                                    <text x="190" y="30" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="11.5" class="fill-sky-700 dark:fill-sky-300">Keep HCO₃⁻ ↑</text>
+
+                                    <!-- PATHWAY 2 (BOTTOM): DUMP H+ TO URINE -->
+                                    <path d="M 122 120 Q 186 168 256 168" fill="none" stroke="#FECDD3" class="dark:stroke-rose-900/60" stroke-width="14" stroke-linecap="round" />
+                                    <path d="M 122 120 Q 186 168 256 168" fill="none" stroke="url(#urinePathGrad)" stroke-width="3.2" stroke-dasharray="6 6" stroke-linecap="round" marker-end="url(#arrowRose)" class="animate-flow-dash" />
+                                    <text x="190" y="198" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="11.5" class="fill-rose-600 dark:fill-rose-400">Dump H⁺ ↓</text>
+
+                                    <!-- ANATOMICAL KIDNEY (LEFT) -->
+                                    <g transform="translate(8, 0)">
+                                        <!-- Soft Compensation Halo -->
+                                        <ellipse id="svgKidneyAura" cx="76" cy="108" rx="56" ry="68" fill="#0EA5E9" fill-opacity="0.14" class="transition-opacity duration-500 opacity-0" />
+
+                                        <!-- Renal Cortex (Bean Shape) -->
+                                        <path d="M 86 44 C 46 42 26 72 26 108 C 26 144 46 174 86 172 C 106 171 118 158 118 140 C 118 128 106 122 106 108 C 106 94 118 88 118 76 C 118 58 106 45 86 44 Z"
+                                            fill="url(#kidneyCortexGrad)" stroke="#7C2D12" stroke-width="2.5" stroke-linejoin="round" />
+
+                                        <!-- Inner Medulla & Renal Pyramids -->
+                                        <path d="M 76 62 C 58 64 46 80 46 108 C 46 136 58 152 76 154 C 86 155 92 146 92 135 C 92 124 85 118 85 108 C 85 98 92 92 92 81 C 92 70 86 61 76 62 Z"
+                                            fill="#FDE68A" fill-opacity="0.28" stroke="#FCD34D" stroke-opacity="0.55" stroke-width="1.4" />
+                                        <path d="M 54 78 L 76 92 L 58 98 Z M 50 108 L 74 108 L 54 118 Z M 56 136 L 76 122 L 64 142 Z"
+                                            fill="#7C2D12" fill-opacity="0.45" />
+
+                                        <!-- Renal Pelvis Funnel -->
+                                        <path d="M 86 95 Q 100 108 86 121 L 116 119 L 116 97 Z" fill="#FDE68A" stroke="#92400E" stroke-width="1.5" />
+
+                                        <!-- Kidney Title -->
+                                        <text x="74" y="193" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="11" class="fill-slate-800 dark:fill-slate-100">KIDNEY</text>
+                                        <text x="74" y="207" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="600" font-size="9.5" class="fill-slate-500 dark:fill-slate-400">3–5 Days</text>
+                                    </g>
+
+                                    <!-- ANIMATED MOVING ION BADGES (Driven smoothly along Bezier paths) -->
+                                    <g id="svgMovingIons">
+                                        <!-- 3 HCO3- badges along Top Pathway -->
+                                        <g class="ion-hco3">
+                                            <rect x="-21" y="-10" width="42" height="20" rx="10" fill="#0284C7" stroke="#FFFFFF" stroke-width="1.6" />
+                                            <text x="0" y="3.5" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="9" fill="#FFFFFF">HCO₃⁻</text>
+                                        </g>
+                                        <g class="ion-hco3">
+                                            <rect x="-21" y="-10" width="42" height="20" rx="10" fill="#0284C7" stroke="#FFFFFF" stroke-width="1.6" />
+                                            <text x="0" y="3.5" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="9" fill="#FFFFFF">HCO₃⁻</text>
+                                        </g>
+                                        <g class="ion-hco3">
+                                            <rect x="-21" y="-10" width="42" height="20" rx="10" fill="#0284C7" stroke="#FFFFFF" stroke-width="1.6" />
+                                            <text x="0" y="3.5" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="9" fill="#FFFFFF">HCO₃⁻</text>
+                                        </g>
+
+                                        <!-- 3 H+ badges along Bottom Pathway -->
+                                        <g class="ion-h">
+                                            <circle cx="0" cy="0" r="11" fill="#E11D48" stroke="#FFFFFF" stroke-width="1.6" />
+                                            <text x="0" y="3.5" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="9.5" fill="#FFFFFF">H⁺</text>
+                                        </g>
+                                        <g class="ion-h">
+                                            <circle cx="0" cy="0" r="11" fill="#E11D48" stroke="#FFFFFF" stroke-width="1.6" />
+                                            <text x="0" y="3.5" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="9.5" fill="#FFFFFF">H⁺</text>
+                                        </g>
+                                        <g class="ion-h">
+                                            <circle cx="0" cy="0" r="11" fill="#E11D48" stroke="#FFFFFF" stroke-width="1.6" />
+                                            <text x="0" y="3.5" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="9.5" fill="#FFFFFF">H⁺</text>
+                                        </g>
+                                    </g>
+
+                                    <!-- DESTINATION CARD 1: BLOODSTREAM (TOP RIGHT) -->
+                                    <g>
+                                        <rect x="266" y="14" width="144" height="74" rx="14" class="fill-sky-50 dark:fill-sky-950/70 stroke-sky-300 dark:stroke-sky-700" stroke-width="1.8" />
+                                        <text x="338" y="34" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="10" letter-spacing="0.6" class="fill-sky-700 dark:fill-sky-300">TO BLOOD</text>
+                                        <text id="svgHCO3Val" x="338" y="56" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="800" font-size="14.5" class="fill-slate-900 dark:fill-white">24.0 mEq/L</text>
+                                        <text id="svgHCO3Tag" x="338" y="74" text-anchor="middle" font-family="Inter, sans-serif" font-weight="600" font-size="10" class="fill-sky-600 dark:fill-sky-400">Baseline HCO₃⁻</text>
+                                    </g>
+
+                                    <!-- DESTINATION CARD 2: URINE (BOTTOM RIGHT) -->
+                                    <g>
+                                        <rect id="svgUrineBox" x="266" y="130" width="144" height="74" rx="14" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.8" class="transition-colors duration-500" />
+                                        <text id="svgUrineHeader" x="338" y="150" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="10" letter-spacing="0.6" fill="#92400E">TO URINE</text>
+                                        <text id="svgUrineVal" x="338" y="172" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="800" font-size="14.5" fill="#78350F">pH 6.0</text>
+                                        <text id="svgUrineTag" x="338" y="190" text-anchor="middle" font-family="Inter, sans-serif" font-weight="600" font-size="10" fill="#B45309">Normal Urine</text>
+                                    </g>
+                                </svg>
+                            </div>
+
+                            <!-- Simple Timeline Progress Bar with Day Milestones -->
+                            <div class="space-y-1.5">
+                                <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                    <div id="kidneyProgressBar" class="h-full rounded-full bg-gradient-to-r from-sky-500 to-teal-500 transition-all duration-200" style="width: 0%;"></div>
+                                </div>
+                                <div class="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                                    <span>Day 0 • Acute</span>
+                                    <span>Day 2–3 • Rising HCO₃⁻</span>
+                                    <span>Day 5 • Compensated</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Concise Hyperkalemia Shift Callout -->
+                        <div class="rounded-2xl bg-amber-50/70 dark:bg-amber-900/20 border border-amber-200/80 dark:border-amber-800/50 px-3.5 py-2.5 text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed">
+                            <strong>Cellular Buffer Note (↑ K⁺):</strong> While kidneys take days to compensate, body cells absorb excess H⁺ and push intracellular <strong>K⁺</strong> into blood—explaining the hyperkalemia and peaked T-waves on ECG.
+                        </div>
+                    </div>
+
+                    <!-- =====================================================
+                         STEP 4: TARGETED TREATMENT & RECOVERY
+                         ===================================================== -->
+                    <div id="step-4" class="step-panel hidden space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h2 class="text-base font-bold text-slate-900 dark:text-white">Step 4: Apply Targeted Treatment</h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Choose the rescue intervention matching the cause to clear CO₂ and restore pH.</p>
+                            </div>
+                            <span id="activeCausePill" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                Active: Healthy
+                            </span>
+                        </div>
+
+                        <!-- Live Treatment & Recovery Feedback Banner -->
+                        <div id="txStatusBanner" class="rounded-2xl px-3.5 py-2.5 text-xs border bg-sky-50/70 dark:bg-sky-900/20 border-sky-200 dark:border-sky-800/60 text-sky-900 dark:text-sky-200 flex items-center justify-between gap-2">
+                            <span>Tap a highlighted <strong>Recommended</strong> treatment below to clear trapped CO₂ and cure the patient.</span>
+                        </div>
+
+                        <!-- 4 Clean Rescue Cards -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <button type="button" data-tx="naloxone" class="tx-btn text-left p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 hover:border-teal-500 hover:bg-teal-50/40 dark:hover:bg-teal-900/20 transition cursor-pointer">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">For CNS Depression</span>
+                                    <span class="tx-rec-badge hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 dark:bg-teal-900/60 dark:text-teal-300">Recommended</span>
+                                </div>
+                                <h3 class="text-sm font-bold text-slate-900 dark:text-white mt-0.5">Naloxone / Antidote</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Reverses opioid/sedative suppression to restore medullary breathing drive.</p>
+                            </button>
+
+                            <button type="button" data-tx="bronchodilator" class="tx-btn text-left p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 hover:border-teal-500 hover:bg-teal-50/40 dark:hover:bg-teal-900/20 transition cursor-pointer">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">For Airway Obstruction</span>
+                                    <span class="tx-rec-badge hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 dark:bg-teal-900/60 dark:text-teal-300">Recommended</span>
+                                </div>
+                                <h3 class="text-sm font-bold text-slate-900 dark:text-white mt-0.5">Bronchodilators &amp; Clearance</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Albuterol, suctioning, or obstruction removal to reopen expiratory airflow.</p>
+                            </button>
+
+                            <button type="button" data-tx="parenchymal" class="tx-btn text-left p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 hover:border-teal-500 hover:bg-teal-50/40 dark:hover:bg-teal-900/20 transition cursor-pointer">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-violet-600 dark:text-violet-400">For Diffusion Impairment</span>
+                                    <span class="tx-rec-badge hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 dark:bg-teal-900/60 dark:text-teal-300">Recommended</span>
+                                </div>
+                                <h3 class="text-sm font-bold text-slate-900 dark:text-white mt-0.5">Lung Care + Controlled O₂</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Antibiotics (Pneumonia), steroids (COPD), or anticoagulants (PE) with careful O₂.</p>
+                            </button>
+
+                            <button type="button" data-tx="ventilator" class="tx-btn text-left p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 hover:border-teal-500 hover:bg-teal-50/40 dark:hover:bg-teal-900/20 transition cursor-pointer">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">Universal Severe Rescue</span>
+                                    <span class="tx-rec-badge hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 dark:bg-teal-900/60 dark:text-teal-300">Recommended</span>
+                                </div>
+                                <h3 class="text-sm font-bold text-slate-900 dark:text-white mt-0.5">BiPAP / Mechanical Ventilation</h3>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Positive-pressure ventilation directly boosts minute ventilation to blow off CO₂.</p>
+                            </button>
+                        </div>
+
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 rounded-xl px-3.5 py-2.5 border border-slate-200/70 dark:border-slate-700/70">
+                            <strong>Clinical Caution:</strong> In chronic COPD, titrate O₂ cautiously (target SpO₂ 88–92%) and avoid routine IV NaHCO₃, as buffering produces more CO₂ that impaired lungs cannot exhale.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- CLEAN BOTTOM STEPPER FOOTER (Back / Next) -->
+                <div class="px-5 sm:px-6 py-3.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 flex items-center justify-between">
+                    <button id="btnPrevStep" type="button"
+                        class="px-4 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer">
+                        ← Back
+                    </button>
+                    <span id="stepIndicatorText" class="text-xs font-mono text-slate-400">Step 1 of 4</span>
+                    <button id="btnNextStep" type="button"
+                        class="px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-teal-600 to-sky-600 hover:from-teal-700 hover:to-sky-700 text-white shadow-sm transition cursor-pointer">
+                        Next: Symptoms →
+                    </button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- =====================================================================
+         ABG DISORDERS COMPARISON MODAL (Clean Pop-up Reference)
+         ===================================================================== -->
+    <div id="chartModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="w-full max-w-2xl rounded-3xl bg-white dark:bg-clinical-darkCard border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">Acid-Base Disorders Comparison</h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Quick differential reference from Biochemistry lecture</p>
+                </div>
+                <button id="btnCloseChart" type="button" aria-label="Close chart" class="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="p-5 overflow-x-auto">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead>
+                        <tr class="border-b border-slate-200 dark:border-slate-700 text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            <th class="py-2.5 pr-3">Disorder</th>
+                            <th class="py-2.5 px-2">pH</th>
+                            <th class="py-2.5 px-2">PaCO₂</th>
+                            <th class="py-2.5 px-2">HCO₃⁻</th>
+                            <th class="py-2.5 pl-2">Compensatory Mechanism</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                        <tr class="bg-teal-50/80 dark:bg-teal-900/25 font-semibold">
+                            <td class="py-3 pr-3 text-teal-800 dark:text-teal-300">Respiratory Acidosis ★</td>
+                            <td class="py-3 px-2 font-mono text-rose-600 dark:text-rose-400">↓ (&lt;7.35)</td>
+                            <td class="py-3 px-2 font-mono text-rose-600 dark:text-rose-400">↑ (&gt;45)</td>
+                            <td class="py-3 px-2 font-mono">Normal / ↑</td>
+                            <td class="py-3 pl-2 text-slate-700 dark:text-slate-200">Kidneys conserve HCO₃⁻ &amp; excrete H⁺ (days)</td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 pr-3">Respiratory Alkalosis</td>
+                            <td class="py-3 px-2 font-mono">↑ (&gt;7.45)</td>
+                            <td class="py-3 px-2 font-mono">↓ (&lt;35)</td>
+                            <td class="py-3 px-2 font-mono">Normal / ↓</td>
+                            <td class="py-3 pl-2 text-slate-500 dark:text-slate-400">Kidneys excrete HCO₃⁻ &amp; retain H⁺</td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 pr-3">Metabolic Acidosis</td>
+                            <td class="py-3 px-2 font-mono">↓ (&lt;7.35)</td>
+                            <td class="py-3 px-2 font-mono">Normal / ↓</td>
+                            <td class="py-3 px-2 font-mono">↓ (&lt;22)</td>
+                            <td class="py-3 pl-2 text-slate-500 dark:text-slate-400">Lungs hyperventilate (Kussmaul)</td>
+                        </tr>
+                        <tr>
+                            <td class="py-3 pr-3">Metabolic Alkalosis</td>
+                            <td class="py-3 px-2 font-mono">↑ (&gt;7.45)</td>
+                            <td class="py-3 px-2 font-mono">Normal / ↑</td>
+                            <td class="py-3 px-2 font-mono">↑ (&gt;26)</td>
+                            <td class="py-3 pl-2 text-slate-500 dark:text-slate-400">Lungs hypoventilate to retain CO₂</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         CLEAN STREAMLINED APPLICATION SCRIPT
+         ===================================================================== -->
+    <script>
+        (function () {
+            'use strict';
+
+            /* -----------------------------------------------------------------
+             * 1. APPLICATION STATE
+             * ----------------------------------------------------------------- */
+            const state = {
+                step: 1,               // 1: Cause | 2: Symptoms | 3: Kidney | 4: Treatment
+                cause: 'normal',       // 'normal' | 'depression' | 'obstruction' | 'diffusion'
+                severity: 0,           // 0 (healthy) to 80 (acute acidosis)
+                kidneyDays: 0,         // 0 to 5
+                selectedOrgan: 'lungs',
+                appliedTx: null,
+                recovered: false,
+                // Calculated clinical values
+                pH: 7.40,
+                pco2: 40,
+                hco3: 24.0,
+                urinePH: 6.0,
+                potassium: 4.1,
+                systolicBP: 120,
+                diastolicBP: 80,
+                spo2: 98,
+                respRate: 14,
+            };
+
+            /* -----------------------------------------------------------------
+             * 2. CLINICAL DATA
+             * ----------------------------------------------------------------- */
+            const CAUSES = {
+                normal: {
+                    label: 'Healthy Baseline',
+                    mechTitle: 'Healthy Alveolar Exchange',
+                    mechDesc: 'Select one of the 3 causes above to block CO₂ clearance and watch blood pH, symptoms, and ECG respond live.',
+                    bestTx: []
+                },
+                depression: {
+                    label: 'Respiratory Depression',
+                    mechTitle: 'Suppressed Medullary Drive',
+                    mechDesc: 'Anesthesia, opioid overdose, or ↑ ICP slows brainstem signals to the diaphragm, rapidly trapping CO₂.',
+                    bestTx: ['naloxone', 'ventilator']
+                },
+                obstruction: {
+                    label: 'Airway Obstruction',
+                    mechTitle: 'Blocked Expiratory Airflow',
+                    mechDesc: 'Bronchospasm, mucus plugging, or a foreign body blocks exhalation, driving PaCO₂ above 48 mmHg.',
+                    bestTx: ['bronchodilator', 'ventilator']
+                },
+                diffusion: {
+                    label: '↓ Alveolar-Capillary Diffusion',
+                    mechTitle: 'Impaired Gas Exchange Membrane',
+                    mechDesc: 'COPD, Pneumonia, ARDS, or PE thickens or disrupts alveolar membranes, preventing CO₂ diffusion.',
+                    bestTx: ['parenchymal', 'ventilator', 'bronchodilator']
+                }
+            };
+
+            const SYMPTOMS = [
+                { title: 'Hypoventilation → Hypoxia', tag: 'Lungs', mech: 'Reduced alveolar ventilation traps CO₂ and lowers O₂ uptake (↓ SpO₂).' },
+                { title: 'Rapid, Shallow Respirations', tag: 'Breathing', mech: 'Ineffective tidal volumes fail to clear CO₂ (or slow rate in CNS depression).' },
+                { title: 'Skin / Mucosa Pale to Cyanotic', tag: 'Perfusion', mech: 'Low oxygenation elevates deoxyhemoglobin, turning lips & skin bluish-pale.' },
+                { title: 'Headache', tag: 'Cerebral', mech: 'Elevated PaCO₂ dilates cerebral blood vessels, raising intracranial pressure.' },
+                { title: 'Drowsiness, Dizziness & Disorientation', tag: 'CO₂ Narcosis', mech: 'CO₂ crosses the blood-brain barrier, acidifying CSF and depressing alertness.' },
+                { title: 'Decreased Blood Pressure (↓ BP)', tag: 'Vascular', mech: 'Acidemia causes peripheral vasodilation and blunts catecholamine response.' },
+                { title: 'Muscle Weakness & Hyperreflexia', tag: 'Neuromuscular', mech: 'Acidemia and ion shifts disrupt normal neuromuscular excitability.' },
+                { title: 'Hyperkalemia (↑ K⁺) → Dysrhythmias', tag: 'Heart', mech: 'H⁺ enters cells while K⁺ shifts into plasma, causing peaked T-waves on ECG.' }
+            ];
+
+            /* -----------------------------------------------------------------
+             * 3. DOM CACHE
+             * ----------------------------------------------------------------- */
+            const el = {
+                statusBadge: document.getElementById('statusBadge'),
+                statusDot: document.getElementById('statusDot'),
+                statusText: document.getElementById('statusText'),
+                btnOpenChart: document.getElementById('btnOpenChart'),
+                btnCloseChart: document.getElementById('btnCloseChart'),
+                chartModal: document.getElementById('chartModal'),
+                btnReset: document.getElementById('btnReset'),
+                btnTheme: document.getElementById('btnTheme'),
+                // Toast
+                toastBanner: document.getElementById('toastBanner'),
+                toastDot: document.getElementById('toastDot'),
+                toastTitle: document.getElementById('toastTitle'),
+                toastMsg: document.getElementById('toastMsg'),
+                toastClose: document.getElementById('toastClose'),
+                // Telemetry Bar
+                valPH: document.getElementById('valPH'),
+                phBadge: document.getElementById('phBadge'),
+                phPointer: document.getElementById('phPointer'),
+                valPCO2: document.getElementById('valPCO2'),
+                pco2Badge: document.getElementById('pco2Badge'),
+                valHCO3: document.getElementById('valHCO3'),
+                hco3Badge: document.getElementById('hco3Badge'),
+                valK: document.getElementById('valK'),
+                kBadge: document.getElementById('kBadge'),
+                valBP: document.getElementById('valBP'),
+                valSpO2: document.getElementById('valSpO2'),
+                respPatternPill: document.getElementById('respPatternPill'),
+                // Patient SVG
+                speechText: document.getElementById('speechText'),
+                bodySkin: document.getElementById('bodySkin'),
+                faceSkin: document.getElementById('faceSkin'),
+                earL: document.getElementById('earL'),
+                earR: document.getElementById('earR'),
+                cnsAura: document.getElementById('cnsAura'),
+                muscleLines: document.getElementById('muscleLines'),
+                lidL: document.getElementById('lidL'),
+                lidR: document.getElementById('lidR'),
+                mouthHealthy: document.getElementById('mouthHealthy'),
+                mouthCompensated: document.getElementById('mouthCompensated'),
+                mouthDistress: document.getElementById('mouthDistress'),
+                airflowStream: document.getElementById('airflowStream'),
+                obstructionMarker: document.getElementById('obstructionMarker'),
+                lungsGroup: document.getElementById('lungsGroup'),
+                lungLeft: document.getElementById('lungLeft'),
+                lungRight: document.getElementById('lungRight'),
+                lungPHText: document.getElementById('lungPHText'),
+                lungPHSub: document.getElementById('lungPHSub'),
+                lungCO2Text: document.getElementById('lungCO2Text'),
+                lungCO2Sub: document.getElementById('lungCO2Sub'),
+                diaphragmDome: document.getElementById('diaphragmDome'),
+                heartOrgan: document.getElementById('heartOrgan'),
+                kidneyGlowL: document.getElementById('kidneyGlowL'),
+                kidneyGlowR: document.getElementById('kidneyGlowR'),
+                inspectorTitle: document.getElementById('inspectorTitle'),
+                inspectorTag: document.getElementById('inspectorTag'),
+                inspectorDesc: document.getElementById('inspectorDesc'),
+                // Canvases & ECG
+                lungParticleCanvas: document.getElementById('lungParticleCanvas'),
+                ecgCanvas: document.getElementById('ecgCanvas'),
+                ecgDot: document.getElementById('ecgDot'),
+                ecgStatusText: document.getElementById('ecgStatusText'),
+                // Step 1
+                mechTitle: document.getElementById('mechTitle'),
+                mechDesc: document.getElementById('mechDesc'),
+                mechObstruction: document.getElementById('mechObstruction'),
+                mechFluid: document.getElementById('mechFluid'),
+                mechDepress: document.getElementById('mechDepress'),
+                mechCO2Extra: document.getElementById('mechCO2Extra'),
+                // Step 2
+                symptomsGrid: document.getElementById('symptomsGrid'),
+                symptomsStatusBadge: document.getElementById('symptomsStatusBadge'),
+                // Step 3: Buffers & Anatomical Kidney SVG
+                eqCO2: document.getElementById('eqCO2'),
+                eqH: document.getElementById('eqH'),
+                eqHCO3: document.getElementById('eqHCO3'),
+                eqArrow1: document.getElementById('eqArrow1'),
+                eqArrow2: document.getElementById('eqArrow2'),
+                hhFormula: document.getElementById('hhFormula'),
+                kidneyDayBadge: document.getElementById('kidneyDayBadge'),
+                urinePHBadge: document.getElementById('urinePHBadge'),
+                kidneyProgressBar: document.getElementById('kidneyProgressBar'),
+                btnReplayKidney: document.getElementById('btnReplayKidney'),
+                svgKidneyAura: document.getElementById('svgKidneyAura'),
+                svgHCO3Val: document.getElementById('svgHCO3Val'),
+                svgHCO3Tag: document.getElementById('svgHCO3Tag'),
+                svgUrineBox: document.getElementById('svgUrineBox'),
+                svgUrineVal: document.getElementById('svgUrineVal'),
+                svgUrineTag: document.getElementById('svgUrineTag'),
+                // Step 4
+                activeCausePill: document.getElementById('activeCausePill'),
+                txStatusBanner: document.getElementById('txStatusBanner'),
+                // Footer Nav
+                btnPrevStep: document.getElementById('btnPrevStep'),
+                btnNextStep: document.getElementById('btnNextStep'),
+                stepIndicatorText: document.getElementById('stepIndicatorText'),
+            };
+
+            /* -----------------------------------------------------------------
+             * 4. TOAST FEEDBACK (Never obstructs footer controls)
+             * ----------------------------------------------------------------- */
+            let toastTimer = null;
+            function showToast(title, msg, tone = 'info') {
+                try {
+                    const colors = { info: 'bg-sky-500', success: 'bg-emerald-500', warn: 'bg-amber-500', danger: 'bg-rose-500' };
+                    el.toastDot.className = 'w-2.5 h-2.5 rounded-full mt-1.5 shrink-0 ' + (colors[tone] || colors.info);
+                    el.toastTitle.textContent = title;
+                    el.toastMsg.textContent = msg;
+                    el.toastBanner.classList.remove('invisible', 'opacity-0', '-translate-y-2', 'pointer-events-none');
+                    el.toastBanner.classList.add('pointer-events-auto');
+                    clearTimeout(toastTimer);
+                    toastTimer = setTimeout(hideToast, 3400);
+                } catch (err) {
+                    console.error('Toast error:', err);
+                }
+            }
+            function hideToast() {
+                el.toastBanner.classList.remove('pointer-events-auto');
+                el.toastBanner.classList.add('invisible', 'opacity-0', '-translate-y-2', 'pointer-events-none');
+            }
+            el.toastClose.addEventListener('click', hideToast);
+
+            /* -----------------------------------------------------------------
+             * 5. PHYSIOLOGICAL MATH ENGINE (Henderson-Hasselbalch)
+             * ----------------------------------------------------------------- */
+            function computePhysiology() {
+                const sev = state.cause === 'normal' ? 0 : state.severity;
+                state.pco2 = Math.round(40 + (sev / 100) * 26); // 40 -> 61 mmHg at 80%
+                const deltaPCO2 = Math.max(0, state.pco2 - 40);
+
+                // Acute buffer + slow renal HCO3- conservation over 5 days
+                const acuteHCO3 = 24.0 + (deltaPCO2 / 10) * 1.0;
+                const compRatio = state.kidneyDays / 5;
+                state.hco3 = Number((acuteHCO3 + (deltaPCO2 / 10) * 3.2 * compRatio).toFixed(1));
+
+                // pH = 6.1 + log10(HCO3- / (0.03 * PaCO2))
+                state.pH = Number((6.1 + Math.log10(state.hco3 / (0.03 * state.pco2))).toFixed(2));
+                state.urinePH = Number(Math.max(4.7, 6.0 - compRatio * (sev / 100) * 1.3).toFixed(1));
+
+                const pHDrop = Math.max(0, 7.40 - state.pH);
+                state.potassium = Number((4.1 + pHDrop * 6.5).toFixed(1));
+                state.systolicBP = Math.round(120 - pHDrop * 125);
+                state.diastolicBP = Math.round(80 - pHDrop * 82);
+                state.spo2 = Math.max(85, Math.round(98 - (sev / 100) * 13));
+
+                if (sev === 0) state.respRate = 14;
+                else if (state.cause === 'depression') state.respRate = 7;
+                else state.respRate = 26;
+            }
+
+            /* -----------------------------------------------------------------
+             * 6. UI SYNCHRONIZATION
+             * ----------------------------------------------------------------- */
+            function updateAllUI() {
+                try {
+                    computePhysiology();
+                    const sev = state.cause === 'normal' ? 0 : state.severity;
+                    const isAcidemic = state.pH < 7.35;
+                    const isCompensated = sev > 0 && state.pco2 > 45 && state.pH >= 7.35;
+
+                    // Header Status Pill
+                    if (sev === 0) {
+                        el.statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/50';
+                        el.statusDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+                        el.statusText.textContent = 'Normal';
+                    } else if (isCompensated) {
+                        el.statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300 border border-sky-200 dark:border-sky-700/50';
+                        el.statusDot.className = 'w-2 h-2 rounded-full bg-sky-500 animate-pulse';
+                        el.statusText.textContent = 'Compensated';
+                    } else {
+                        el.statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300 border border-rose-200 dark:border-rose-700/50';
+                        el.statusDot.className = 'w-2 h-2 rounded-full bg-rose-500 animate-ping';
+                        el.statusText.textContent = 'Acidosis';
+                    }
+
+                    // Slim Telemetry Strip
+                    el.valPH.textContent = state.pH.toFixed(2);
+                    const phPct = Math.min(95, Math.max(5, ((state.pH - 7.0) / 0.8) * 100));
+                    el.phPointer.style.left = phPct + '%';
+                    el.phBadge.textContent = isAcidemic ? '↓ Low' : isCompensated ? 'Stabilized' : 'Normal';
+                    el.phBadge.className = isAcidemic ? 'text-[10px] font-bold text-rose-600 dark:text-rose-400' : isCompensated ? 'text-[10px] font-bold text-sky-600 dark:text-sky-400' : 'text-[10px] font-bold text-emerald-600 dark:text-emerald-400';
+
+                    el.valPCO2.textContent = state.pco2;
+                    el.pco2Badge.textContent = state.pco2 > 45 ? '↑ High' : 'Normal';
+                    el.pco2Badge.className = state.pco2 > 45 ? 'text-[10px] font-bold text-rose-600 dark:text-rose-400' : 'text-[10px] font-bold text-emerald-600 dark:text-emerald-400';
+
+                    el.valHCO3.textContent = state.hco3.toFixed(1);
+                    el.hco3Badge.textContent = state.hco3 > 26 ? `↑ Day ${Math.round(state.kidneyDays)}` : `Day ${Math.round(state.kidneyDays)}`;
+                    el.hco3Badge.className = state.hco3 > 26 ? 'text-[10px] font-bold text-sky-600 dark:text-sky-400' : 'text-[10px] font-bold text-slate-500 dark:text-slate-400';
+
+                    el.valK.textContent = state.potassium.toFixed(1);
+                    el.kBadge.textContent = state.potassium >= 5.0 ? '↑ High' : 'Normal';
+                    el.kBadge.className = state.potassium >= 5.0 ? 'text-[10px] font-bold text-amber-600 dark:text-amber-400' : 'text-[10px] font-bold text-emerald-600 dark:text-emerald-400';
+
+                    el.valBP.textContent = `${state.systolicBP}/${state.diastolicBP}`;
+                    el.valSpO2.textContent = `${state.spo2}%`;
+                    el.respPatternPill.textContent = sev === 0
+                        ? `Normal • ${state.respRate}/min`
+                        : state.cause === 'depression' ? `Slow, Shallow • ${state.respRate}/min` : `Rapid, Shallow • ${state.respRate}/min`;
+
+                    // Patient Illustration Visuals
+                    const skinColor = (sev > 0 && isAcidemic) ? '#C4D1E6' : (sev > 0 ? '#E8DDD7' : '#FCD5B5');
+                    [el.bodySkin, el.faceSkin, el.earL, el.earR].forEach(p => p.setAttribute('fill', skinColor));
+
+                    if (sev === 0) {
+                        el.speechText.textContent = state.recovered
+                            ? '"Feeling much better! Breathing clearly again."'
+                            : '"Breathing comfortably & clear."';
+                        el.airflowStream.setAttribute('stroke', '#10B981');
+                    } else if (isCompensated) {
+                        el.speechText.textContent = '"Kidneys buffered my pH, still short of breath."';
+                        el.airflowStream.setAttribute('stroke', '#F59E0B');
+                    } else {
+                        el.speechText.textContent = '"I can\'t catch my breath."';
+                        el.airflowStream.setAttribute('stroke', '#E11D48');
+                    }
+
+                    const showDistress = sev > 0 && isAcidemic;
+                    const showFatigue = sev > 0 && !isAcidemic;
+                    el.cnsAura.style.opacity = showDistress ? '1' : '0';
+                    el.muscleLines.style.opacity = showDistress ? '1' : '0';
+                    // Subtle fatigue while compensated or mid-recovery; full distress in acute acidosis; smile once healthy/cured
+                    el.lidL.style.opacity = showDistress ? '1' : showFatigue ? '0.45' : '0';
+                    el.lidR.style.opacity = showDistress ? '1' : showFatigue ? '0.45' : '0';
+                    el.mouthHealthy.style.opacity = sev === 0 ? '1' : '0';
+                    el.mouthCompensated.style.opacity = showFatigue ? '1' : '0';
+                    el.mouthDistress.style.opacity = showDistress ? '1' : '0';
+                    el.obstructionMarker.style.opacity = (state.cause === 'obstruction' && sev > 0) ? '1' : '0';
+
+                    const lungFill = state.pco2 > 45 ? 'url(#lungGradAcid)' : 'url(#lungGradHealthy)';
+                    el.lungLeft.setAttribute('fill', lungFill);
+                    el.lungRight.setAttribute('fill', lungFill);
+                    el.lungPHText.textContent = (isAcidemic ? '↓ ' : '') + 'pH ' + state.pH.toFixed(2);
+                    el.lungPHSub.textContent = isAcidemic ? '(< 7.35)' : isCompensated ? 'Buffered' : 'Normal';
+                    el.lungCO2Text.textContent = (state.pco2 > 45 ? '↑ ' : '') + 'PCO₂ ' + state.pco2;
+                    el.lungCO2Sub.textContent = state.pco2 > 45 ? 'CO₂ Retained' : 'Clear';
+
+                    const kidneyActive = state.kidneyDays > 0 && sev > 0;
+                    el.kidneyGlowL.style.opacity = kidneyActive ? '1' : '0';
+                    el.kidneyGlowR.style.opacity = kidneyActive ? '1' : '0';
+
+                    // ECG Status
+                    if (state.potassium >= 5.0) {
+                        el.ecgDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+                        el.ecgStatusText.textContent = 'Hyperkalemia • Peaked T / Dysrhythmia';
+                        el.ecgStatusText.className = 'font-mono font-semibold text-amber-400';
+                    } else {
+                        el.ecgDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                        el.ecgStatusText.textContent = 'Normal Sinus • 74 BPM';
+                        el.ecgStatusText.className = 'font-mono font-semibold text-emerald-400';
+                    }
+
+                    // Step 1: Cause Cards & Micro-Alveolus
+                    const cMeta = CAUSES[state.cause];
+                    el.mechTitle.textContent = cMeta.mechTitle;
+                    el.mechDesc.textContent = cMeta.mechDesc;
+                    el.mechObstruction.style.opacity = (state.cause === 'obstruction' && sev > 0) ? '1' : '0';
+                    el.mechFluid.style.opacity = (state.cause === 'diffusion' && sev > 0) ? '1' : '0';
+                    el.mechDepress.style.opacity = (state.cause === 'depression' && sev > 0) ? '1' : '0';
+                    el.mechCO2Extra.style.opacity = sev > 0 ? '1' : '0';
+
+                    document.querySelectorAll('.cause-card').forEach(card => {
+                        const sel = card.dataset.cause === state.cause;
+                        card.classList.toggle('border-teal-500', sel);
+                        card.classList.toggle('ring-1', sel);
+                        card.classList.toggle('ring-teal-500/40', sel);
+                        card.classList.toggle('bg-teal-50/50', sel);
+                        card.classList.toggle('dark:bg-teal-900/20', sel);
+                        card.classList.toggle('border-slate-200', !sel);
+                        card.classList.toggle('dark:border-slate-700', !sel);
+                    });
+
+                    // Step 4: Active Case Label, Recommended Badges & Recovery Banner
+                    el.activeCausePill.textContent = state.recovered && sev === 0
+                        ? 'Status: Recovered ✓'
+                        : `Active: ${cMeta.label}`;
+
+                    const isRecovering = Boolean(recoveryTimer);
+                    document.querySelectorAll('.tx-btn').forEach(btn => {
+                        const tx = btn.dataset.tx;
+                        const isRec = sev > 0 && cMeta.bestTx.includes(tx);
+                        const applied = state.appliedTx === tx;
+                        const recBadge = btn.querySelector('.tx-rec-badge');
+
+                        btn.classList.toggle('border-emerald-500', applied);
+                        btn.classList.toggle('bg-emerald-50/70', applied);
+                        btn.classList.toggle('dark:bg-emerald-900/25', applied);
+                        btn.classList.toggle('border-teal-400', !applied && isRec);
+                        btn.classList.toggle('ring-1', applied || isRec);
+                        btn.classList.toggle('ring-emerald-500/40', applied);
+                        btn.classList.toggle('ring-teal-500/30', !applied && isRec);
+
+                        if (recBadge) {
+                            if (applied) {
+                                recBadge.textContent = 'Applied ✓';
+                                recBadge.className = 'tx-rec-badge text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300';
+                            } else if (isRec) {
+                                recBadge.textContent = 'Recommended';
+                                recBadge.className = 'tx-rec-badge text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 dark:bg-teal-900/60 dark:text-teal-300';
+                            } else {
+                                recBadge.className = 'tx-rec-badge hidden';
+                            }
+                        }
+                    });
+
+                    if (sev === 0 && state.recovered) {
+                        el.txStatusBanner.className = 'rounded-2xl px-3.5 py-2.5 text-xs border bg-emerald-50 dark:bg-emerald-900/25 border-emerald-200 dark:border-emerald-800/60 text-emerald-900 dark:text-emerald-200 flex items-center justify-between gap-2';
+                        el.txStatusBanner.innerHTML = '<span><strong>✓ Patient Recovered!</strong> Ventilation restored, CO₂ cleared (40 mmHg), and blood pH returned to <strong>7.40</strong>.</span>';
+                    } else if (isRecovering) {
+                        el.txStatusBanner.className = 'rounded-2xl px-3.5 py-2.5 text-xs border bg-teal-50 dark:bg-teal-900/25 border-teal-200 dark:border-teal-800/60 text-teal-900 dark:text-teal-200 flex items-center justify-between gap-2';
+                        el.txStatusBanner.innerHTML = `<span><strong>Clearing CO₂...</strong> PaCO₂ dropping to ${state.pco2} mmHg and restoring normal breathing.</span>`;
+                    } else if (sev > 0) {
+                        el.txStatusBanner.className = 'rounded-2xl px-3.5 py-2.5 text-xs border bg-sky-50/70 dark:bg-sky-900/20 border-sky-200 dark:border-sky-800/60 text-sky-900 dark:text-sky-200 flex items-center justify-between gap-2';
+                        el.txStatusBanner.innerHTML = `<span>CO₂ is still trapped (<strong>PaCO₂ ${state.pco2} mmHg</strong>). Tap a <strong>Recommended</strong> card below to cure the patient.</span>`;
+                    } else {
+                        el.txStatusBanner.className = 'rounded-2xl px-3.5 py-2.5 text-xs border bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-between gap-2';
+                        el.txStatusBanner.innerHTML = '<span>Patient is currently at healthy baseline (pH 7.40, PaCO₂ 40 mmHg).</span>';
+                    }
+
+                    updateOrganInspector(state.selectedOrgan);
+                } catch (err) {
+                    console.error('UI update error:', err);
+                }
+            }
+
+            function renderSymptoms(hasRetention, isAcidemic) {
+                el.symptomsGrid.innerHTML = '';
+                const active = hasRetention && isAcidemic;
+                el.symptomsStatusBadge.textContent = active ? 'All 8 Findings Active' : hasRetention ? 'Partially Buffered' : 'Baseline (Normal)';
+                el.symptomsStatusBadge.className = active
+                    ? 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300'
+                    : 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+
+                SYMPTOMS.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = `rounded-2xl p-3 border transition-all ${
+                        active
+                            ? 'bg-rose-50/70 dark:bg-rose-900/20 border-rose-200 dark:border-rose-800/60'
+                            : 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-700/70'
+                    }`;
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-bold uppercase tracking-wider ${active ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400'}">${item.tag}</span>
+                            <span class="w-2 h-2 rounded-full ${active ? 'bg-rose-500' : 'bg-slate-300 dark:bg-slate-600'}"></span>
+                        </div>
+                        <h3 class="text-xs font-bold text-slate-900 dark:text-white mt-0.5">${item.title}</h3>
+                        <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-1 leading-snug">${item.mech}</p>
+                    `;
+                    el.symptomsGrid.appendChild(card);
+                });
+            }
+
+            function updateOrganInspector(organ) {
+                state.selectedOrgan = organ;
+                const active = state.cause !== 'normal' && state.severity > 0;
+                const map = {
+                    cns: {
+                        title: 'Brain & CNS',
+                        tag: active ? 'Hypercapnic Effect' : 'Clear',
+                        desc: active ? `PaCO₂ ${state.pco2} mmHg dilates cerebral vessels (headache) and acidifies CSF (drowsiness & disorientation).` : 'Normal CO₂ maintains clear alertness and healthy brainstem respiratory drive.'
+                    },
+                    lungs: {
+                        title: 'Lungs — Primary Site',
+                        tag: active ? 'CO₂ Retention' : 'Normal',
+                        desc: active ? `Hypoventilation traps CO₂ (${state.pco2} mmHg), increasing H₂CO₃ and lowering blood pH to ${state.pH.toFixed(2)}.` : 'Healthy ventilation clears CO₂ efficiently, keeping PaCO₂ at 35–45 mmHg.'
+                    },
+                    heart: {
+                        title: 'Heart & Serum K⁺',
+                        tag: state.potassium >= 5.0 ? '↑ K⁺ Dysrhythmia' : 'Sinus Rhythm',
+                        desc: state.potassium >= 5.0 ? `H⁺/K⁺ cellular exchange raises K⁺ to ${state.potassium.toFixed(1)} mEq/L, causing peaked T-waves & dysrhythmias.` : `Balanced serum K⁺ (${state.potassium.toFixed(1)} mEq/L) keeps myocardial rhythm stable.`
+                    },
+                    kidneys: {
+                        title: 'Kidneys — 3rd Line Compensator',
+                        tag: state.kidneyDays > 0 ? `Day ${state.kidneyDays.toFixed(1)}` : 'Slow (3–5 Days)',
+                        desc: state.kidneyDays > 0 ? `Conserving HCO₃⁻ (${state.hco3.toFixed(1)} mEq/L) and excreting H⁺ into acidic urine (pH ${state.urinePH.toFixed(1)}).` : 'Kidneys take 3–5 days to conserve HCO₃⁻ and eliminate H⁺—advance to Step 3 to watch.'
+                    }
+                };
+                const info = map[organ] || map.lungs;
+                el.inspectorTitle.textContent = info.title;
+                el.inspectorTag.textContent = info.tag;
+                el.inspectorDesc.textContent = info.desc;
+            }
+
+            /* -----------------------------------------------------------------
+             * 7. 4-STEP NAVIGATION & AUTO-PLAYING KIDNEY ANIMATION
+             * ----------------------------------------------------------------- */
+            let kidneyTimer = null;
+            let recoveryTimer = null;
+
+            function stopKidneyAnim() {
+                clearInterval(kidneyTimer);
+                kidneyTimer = null;
+            }
+
+            function startKidneyCompensationAnim() {
+                stopKidneyAnim();
+                if (state.cause === 'normal') {
+                    state.cause = 'diffusion';
+                    state.severity = 80;
+                }
+                state.kidneyDays = 0;
+                updateAllUI();
+
+                // Slowed to half speed (0.125 day per 260ms ≈ 10.4s total for 5 days) for smoother clinical observation
+                kidneyTimer = setInterval(() => {
+                    state.kidneyDays = Number(Math.min(5, state.kidneyDays + 0.125).toFixed(3));
+                    updateAllUI();
+                    if (state.kidneyDays >= 5) {
+                        stopKidneyAnim();
+                        showToast('Renal Compensation Complete', `By Day 5, kidneys raised HCO₃⁻ to ${state.hco3.toFixed(1)} mEq/L and lowered urine pH to ${state.urinePH.toFixed(1)}.`, 'success');
+                    }
+                }, 260);
+            }
+
+            const NEXT_LABELS = {
+                1: 'Next: Symptoms →',
+                2: 'Next: Kidney Compensation →',
+                3: 'Next: Treatment →',
+                4: 'Restart Story ↻'
+            };
+
+            function goToStep(stepNum) {
+                // If user advances past Step 1 without picking a cause, smoothly trigger Airway Obstruction
+                if (stepNum > 1 && state.cause === 'normal') {
+                    state.cause = 'obstruction';
+                    state.severity = 80;
+                    state.kidneyDays = 0;
+                    state.appliedTx = null;
+                }
+
+                state.step = stepNum;
+                document.querySelectorAll('.step-panel').forEach(p => p.classList.toggle('hidden', p.id !== `step-${stepNum}`));
+
+                document.querySelectorAll('.step-btn').forEach(btn => {
+                    const s = Number(btn.dataset.step);
+                    const isCurrent = s === stepNum;
+                    const isDone = s < stepNum;
+                    const badge = btn.querySelector('.step-num');
+
+                    btn.className = `step-btn flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 py-2 px-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                        isCurrent
+                            ? 'bg-white dark:bg-clinical-darkCard text-teal-700 dark:text-teal-300 shadow-sm ring-1 ring-teal-500/40'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                    }`;
+                    badge.className = `step-num w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold ${
+                        isCurrent
+                            ? 'bg-teal-600 text-white'
+                            : isDone ? 'bg-teal-100 text-teal-700 dark:bg-teal-900/50 dark:text-teal-300' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                    }`;
+                });
+
+                el.btnPrevStep.disabled = stepNum === 1;
+                el.btnPrevStep.classList.toggle('opacity-40', stepNum === 1);
+                el.btnPrevStep.classList.toggle('cursor-not-allowed', stepNum === 1);
+                el.stepIndicatorText.textContent = `Step ${stepNum} of 4`;
+                el.btnNextStep.textContent = NEXT_LABELS[stepNum];
+
+                // Step-specific focus
+                if (stepNum === 2) updateOrganInspector('heart');
+                if (stepNum === 3) {
+                    updateOrganInspector('kidneys');
+                    startKidneyCompensationAnim();
+                } else {
+                    stopKidneyAnim();
+                }
+                updateAllUI();
+            }
+
+            /* -----------------------------------------------------------------
+             * 8. USER INTERACTION EVENT LISTENERS
+             * ----------------------------------------------------------------- */
+            // Top 4-Step Tabs
+            document.querySelectorAll('.step-btn').forEach(btn => {
+                btn.addEventListener('click', () => goToStep(Number(btn.dataset.step)));
+            });
+
+            // Bottom Back / Next Buttons
+            el.btnPrevStep.addEventListener('click', () => {
+                if (state.step > 1) goToStep(state.step - 1);
+            });
+            el.btnNextStep.addEventListener('click', () => {
+                if (state.step < 4) goToStep(state.step + 1);
+                else resetSimulator();
+            });
+
+            // Step 1: Cause Selection
+            document.querySelectorAll('.cause-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    clearInterval(recoveryTimer);
+                    recoveryTimer = null;
+                    stopKidneyAnim();
+                    state.cause = card.dataset.cause;
+                    state.severity = 80;
+                    state.kidneyDays = 0;
+                    state.appliedTx = null;
+                    state.recovered = false;
+                    updateOrganInspector('lungs');
+                    updateAllUI();
+                    showToast(CAUSES[state.cause].label, `CO₂ retained (PaCO₂ ${state.pco2} mmHg) and pH dropped to ${state.pH.toFixed(2)}.`, 'danger');
+                });
+            });
+
+            // Step 3: Replay 5-Day Kidney Compensation
+            el.btnReplayKidney.addEventListener('click', startKidneyCompensationAnim);
+
+            // Step 4: Targeted Treatment Selection
+            document.querySelectorAll('.tx-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const tx = btn.dataset.tx;
+                    if (state.cause === 'normal' || state.severity === 0) {
+                        showToast('Patient Already Stable', 'Ventilation and blood pH (7.40) are already normal.', 'info');
+                        return;
+                    }
+                    const meta = CAUSES[state.cause];
+                    if (!meta.bestTx.includes(tx)) {
+                        el.txStatusBanner.className = 'rounded-2xl px-3.5 py-2.5 text-xs border bg-amber-50 dark:bg-amber-900/25 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2';
+                        el.txStatusBanner.innerHTML = `<span><strong>Wrong match:</strong> Active cause is <strong>${meta.label}</strong>. Tap one of the cards marked <strong>Recommended</strong>.</span>`;
+                        showToast('Match the Underlying Cause', `Current cause is "${meta.label}". Select a Recommended treatment.`, 'warn');
+                        return;
+                    }
+
+                    state.appliedTx = tx;
+                    state.recovered = false;
+                    stopKidneyAnim();
+                    clearInterval(recoveryTimer);
+                    recoveryTimer = null;
+                    showToast('Treatment Successful!', 'Ventilation is restored—trapped CO₂ is clearing and blood pH is returning to 7.40.', 'success');
+
+                    // On mobile/tablet stacked layouts, scroll smoothly up so the user watches the patient recover live
+                    if (window.innerWidth < 1024) {
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+
+                    recoveryTimer = setInterval(() => {
+                        state.severity = Math.max(0, state.severity - 10);
+                        state.kidneyDays = Math.max(0, Number((state.kidneyDays - 0.6).toFixed(1)));
+                        if (state.severity === 0) {
+                            state.cause = 'normal';
+                            state.kidneyDays = 0;
+                            state.recovered = true;
+                            clearInterval(recoveryTimer);
+                            recoveryTimer = null;
+                            updateOrganInspector('lungs');
+                        }
+                        updateAllUI();
+                    }, 125);
+                    updateAllUI();
+                });
+            });
+
+            // Step 3: Replay 5-Day Kidney Compensation
+            el.btnReplayKidney.addEventListener('click', startKidneyCompensationAnim);
+
+            // Step 4: Targeted Treatment Selection
+            document.querySelectorAll('.tx-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const tx = btn.dataset.tx;
+                    if (state.cause === 'normal' || state.severity === 0) {
+                        showToast('Patient Already Stable', 'Ventilation and blood pH (7.40) are already normal.', 'info');
+                        return;
+                    }
+                    const meta = CAUSES[state.cause];
+                    if (!meta.bestTx.includes(tx)) {
+                        showToast('Match the Underlying Cause', `Current cause is "${meta.label}". Select its matching treatment or BiPAP / Mechanical Ventilation.`, 'warn');
+                        return;
+                    }
+
+                    state.appliedTx = tx;
+                    stopKidneyAnim();
+                    clearInterval(recoveryTimer);
+                    showToast('Treatment Successful!', 'Ventilation is restored—trapped CO₂ is clearing and blood pH is returning to 7.40.', 'success');
+
+                    recoveryTimer = setInterval(() => {
+                        state.severity = Math.max(0, state.severity - 10);
+                        state.kidneyDays = Math.max(0, Number((state.kidneyDays - 0.6).toFixed(1)));
+                        if (state.severity === 0) {
+                            state.cause = 'normal';
+                            state.kidneyDays = 0;
+                            clearInterval(recoveryTimer);
+                        }
+                        updateAllUI();
+                    }, 115);
+                });
+            });
+
+            // Organ Hotspots
+            document.querySelectorAll('.hotspot').forEach(spot => {
+                const handle = () => updateOrganInspector(spot.dataset.organ);
+                spot.addEventListener('click', handle);
+                spot.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handle(); }
+                });
+            });
+
+            // Reset & Theme
+            function resetSimulator() {
+                clearInterval(recoveryTimer);
+                recoveryTimer = null;
+                stopKidneyAnim();
+                state.cause = 'normal';
+                state.severity = 0;
+                state.kidneyDays = 0;
+                state.appliedTx = null;
+                state.recovered = false;
+                goToStep(1);
+                updateOrganInspector('lungs');
+                showToast('Reset to Baseline', 'Healthy ventilation and normal ABG restored.', 'info');
+            }
+            el.btnReset.addEventListener('click', resetSimulator);
+            el.btnTheme.addEventListener('click', () => document.documentElement.classList.toggle('dark'));
+
+            // ABG Chart Pop-up Modal
+            function toggleModal(open) {
+                el.chartModal.classList.toggle('hidden', !open);
+                el.chartModal.classList.toggle('flex', open);
+            }
+            el.btnOpenChart.addEventListener('click', () => toggleModal(true));
+            el.btnCloseChart.addEventListener('click', () => toggleModal(false));
+            el.chartModal.addEventListener('click', (e) => {
+                if (e.target === el.chartModal) toggleModal(false);
+            });
+
+            /* -----------------------------------------------------------------
+             * 9. RESPONSIVE CANVAS & SVG PATHWAY RENDERERS
+             * ----------------------------------------------------------------- */
+            function resizeCanvas(canvas) {
+                if (!canvas || !canvas.parentElement) return;
+                const rect = canvas.parentElement.getBoundingClientRect();
+                if (rect.width === 0 || rect.height === 0) return;
+                const dpr = window.devicePixelRatio || 1;
+                canvas.width = Math.floor(rect.width * dpr);
+                canvas.height = Math.floor(rect.height * dpr);
+                canvas.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            // 9A. Trapped Lung CO2 Particles
+            const particles = Array.from({ length: 24 }, (_, i) => ({
+                side: i % 2 === 0 ? -1 : 1,
+                x: Math.random(),
+                y: Math.random(),
+                r: 2.2 + Math.random() * 2,
+                vx: (Math.random() - 0.5) * 0.45,
+                vy: (Math.random() - 0.5) * 0.45,
+            }));
+
+            function drawLungParticles(ctx, w, h) {
+                ctx.clearRect(0, 0, w, h);
+                const sev = state.cause === 'normal' ? 0 : state.severity;
+                if (sev <= 5 || w === 0 || h === 0) return;
+                const count = Math.floor((sev / 100) * particles.length);
+                for (let i = 0; i < count; i++) {
+                    const p = particles[i];
+                    const cx = p.side === -1 ? w * 0.38 : w * 0.62;
+                    const cy = h * 0.64;
+                    p.x += p.vx * 0.015;
+                    p.y += p.vy * 0.015;
+                    if (p.x < 0 || p.x > 1) p.vx *= -1;
+                    if (p.y < 0 || p.y > 1) p.vy *= -1;
+
+                    ctx.beginPath();
+                    ctx.arc(cx + (p.x - 0.5) * w * 0.17, cy + (p.y - 0.5) * h * 0.21, p.r, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+                    ctx.fill();
+                }
+            }
+
+            // 9B. Live ECG Waveform
+            let ecgPhase = 0;
+            const ecgBuf = [];
+            function getECG(phase, isHyperK) {
+                const t = phase % 1;
+                if (t > 0.10 && t < 0.18) return (isHyperK ? 0.05 : 0.12) * Math.sin(((t - 0.10) / 0.08) * Math.PI);
+                if (t >= 0.22 && t < 0.25) return -0.15 * Math.sin(((t - 0.22) / 0.03) * Math.PI);
+                const rw = isHyperK ? 0.062 : 0.04;
+                if (t >= 0.25 && t < 0.25 + rw) return 0.92 * Math.sin(((t - 0.25) / rw) * Math.PI);
+                const s0 = 0.25 + rw;
+                if (t >= s0 && t < s0 + 0.035) return -0.24 * Math.sin(((t - s0) / 0.035) * Math.PI);
+                if (t >= 0.44 && t < 0.60) {
+                    const n = (t - 0.44) / 0.16;
+                    return isHyperK ? 0.74 * Math.pow(Math.sin(n * Math.PI), 3) : 0.24 * Math.sin(n * Math.PI);
+                }
+                return 0;
+            }
+
+            function drawECG(ctx, w, h, dt) {
+                const isHyperK = state.potassium >= 5.0;
+                ecgPhase += dt * (isHyperK ? 1.15 * (0.95 + Math.sin(ecgPhase * 3) * 0.18) : 1.0);
+                ecgBuf.push(getECG(ecgPhase, isHyperK));
+                const maxPts = Math.max(110, Math.floor(w / 1.8));
+                while (ecgBuf.length > maxPts) ecgBuf.shift();
+
+                if (w === 0 || h === 0) return;
+                ctx.clearRect(0, 0, w, h);
+
+                ctx.strokeStyle = 'rgba(30, 41, 59, 0.7)';
+                ctx.lineWidth = 0.8;
+                ctx.beginPath();
+                for (let x = 0; x < w; x += 18) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+                for (let y = 0; y < h; y += 18) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+                ctx.stroke();
+
+                ctx.beginPath();
+                const base = h * 0.64, scale = h * 0.48;
+                for (let i = 0; i < ecgBuf.length; i++) {
+                    const x = (i / maxPts) * w;
+                    const y = base - ecgBuf[i] * scale;
+                    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                }
+                ctx.strokeStyle = isHyperK ? '#FBBF24' : '#34D399';
+                ctx.lineWidth = 2.1;
+                ctx.stroke();
+            }
+
+            // 9C. Smooth SVG Bezier Particle Motion for Anatomical Kidney Dual Pathways
+            const hco3Badges = Array.from(document.querySelectorAll('.ion-hco3'));
+            const hBadges = Array.from(document.querySelectorAll('.ion-h'));
+            const hco3Progress = [0.05, 0.38, 0.72];
+            const hProgress = [0.18, 0.52, 0.85];
+
+            function quadBezier(t, p0, p1, p2) {
+                const inv = 1 - t;
+                return {
+                    x: inv * inv * p0.x + 2 * inv * t * p1.x + t * t * p2.x,
+                    y: inv * inv * p0.y + 2 * inv * t * p1.y + t * t * p2.y
+                };
+            }
+
+            function updateKidneySVGParticles(dt) {
+                const speed = 0.24 + (state.kidneyDays / 5) * 0.42;
+
+                // Top pathway: Kidney (122, 96) -> Control (186, 48) -> Blood (254, 48)
+                hco3Badges.forEach((node, i) => {
+                    hco3Progress[i] = (hco3Progress[i] + dt * speed) % 1;
+                    const t = hco3Progress[i];
+                    const pos = quadBezier(t, { x: 122, y: 96 }, { x: 186, y: 48 }, { x: 254, y: 48 });
+                    const alpha = t < 0.1 ? t * 10 : t > 0.88 ? (1 - t) / 0.12 : 1;
+                    node.setAttribute('transform', `translate(${pos.x.toFixed(1)}, ${pos.y.toFixed(1)})`);
+                    node.setAttribute('opacity', alpha.toFixed(2));
+                });
+
+                // Bottom pathway: Kidney (122, 120) -> Control (186, 168) -> Urine (254, 168)
+                hBadges.forEach((node, i) => {
+                    hProgress[i] = (hProgress[i] + dt * speed) % 1;
+                    const t = hProgress[i];
+                    const pos = quadBezier(t, { x: 122, y: 120 }, { x: 186, y: 168 }, { x: 254, y: 168 });
+                    const alpha = t < 0.1 ? t * 10 : t > 0.88 ? (1 - t) / 0.12 : 1;
+                    node.setAttribute('transform', `translate(${pos.x.toFixed(1)}, ${pos.y.toFixed(1)})`);
+                    node.setAttribute('opacity', alpha.toFixed(2));
+                });
+            }
+
+            /* -----------------------------------------------------------------
+             * 10. MASTER ANIMATION LOOP & INIT
+             * ----------------------------------------------------------------- */
+            let lastTime = performance.now();
+            let breathClock = 0;
+
+            function animate(now) {
+                const dt = Math.min(0.05, (now - lastTime) / 1000);
+                lastTime = now;
+
+                const sev = state.cause === 'normal' ? 0 : state.severity;
+                breathClock += dt * (state.respRate / 60) * Math.PI * 2;
+                const s = Math.sin(breathClock);
+                const depth = sev === 0 ? 0.046 : 0.018;
+
+                el.lungsGroup.style.transform = `scale(${(1 + s * depth).toFixed(4)})`;
+                el.diaphragmDome.setAttribute('d', `M92,262 Q155,${(246 + s * (sev === 0 ? 8 : 3)).toFixed(1)} 218,262`);
+                el.heartOrgan.style.transform = `scale(${(1 + Math.max(0, Math.sin(ecgPhase * Math.PI * 2)) * 0.08).toFixed(4)})`;
+
+                const lr = el.lungParticleCanvas.getBoundingClientRect();
+                drawLungParticles(el.lungParticleCanvas.getContext('2d'), lr.width, lr.height);
+
+                const er = el.ecgCanvas.getBoundingClientRect();
+                drawECG(el.ecgCanvas.getContext('2d'), er.width, er.height, dt);
+
+                if (state.step === 3) {
+                    updateKidneySVGParticles(dt);
+                }
+
+                requestAnimationFrame(animate);
+            }
+
+            function handleResize() {
+                resizeCanvas(el.lungParticleCanvas);
+                resizeCanvas(el.ecgCanvas);
+            }
+
+            window.addEventListener('resize', handleResize);
+            window.addEventListener('load', () => {
+                goToStep(1);
+                handleResize();
+                requestAnimationFrame(animate);
+            });
+        })();
+    </script>
+</body>
+</html>
+```
